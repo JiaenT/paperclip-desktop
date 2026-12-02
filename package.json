@@ -4,12 +4,14 @@
   "description": "Paperclip AI 的 macOS 桌面应用",
   "main": "dist-electron/main/index.js",
   "type": "module",
-  "author": "Paperclip Desktop Team",
-  "license": "MIT",
   "scripts": {
-    "dev": "echo 'Development setup required. Please clone full repository.'",
-    "build": "echo 'Build configuration required.'",
-    "test": "echo 'No tests configured yet.'"
+    "dev": "tsx scripts/dev.ts",
+    "build": "pnpm typecheck && pnpm build:renderer && pnpm build:electron",
+    "build:renderer": "vite build",
+    "build:electron": "tsx scripts/build-electron.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dist:mac:unsigned": "electron-builder --mac --arm64 --x64 --config.mac.identity=null"
   },
   "dependencies": {
     "electron-log": "^5.2.4",
