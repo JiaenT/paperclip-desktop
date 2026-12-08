@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket, { WebSocketServer } from 'ws';
+import { resolvePaperclipSpawnArgs } from './backend-manager.js';
 import { startDesktopUiProxyServer, type DesktopUiProxyServer } from './proxy-server.js';
 import {
   captureLoginShellEnv,
@@ -63,6 +64,17 @@ describe('real Paperclip UI & verbatim Liquid Glass integrity', () => {
     expect(existsSync(path.join(repoRoot, 'ui/src/App.tsx'))).toBe(true);
     expect(existsSync(path.join(repoRoot, 'ui/src/components/liquid-glass/engine.ts'))).toBe(true);
     expect(existsSync(path.join(repoRoot, 'ui/src/components/liquid-glass/glass-lens.tsx'))).toBe(true);
+  });
+
+  it('selects run when instance config exists and non-interactive onboard otherwise', () => {
+    const tempHome = makeTempDir('paperclip-home-');
+    const existingConfig = path.join(tempHome, 'config.json');
+    writeFileSync(existingConfig, '{}', 'utf8');
+
+    expect(resolvePaperclipSpawnArgs({ PAPERCLIP_CONFIG: existingConfig })).toEqual(['run']);
+    expect(
+      resolvePaperclipSpawnArgs({ PAPERCLIP_CONFIG: path.join(tempHome, 'missing.json') }),
+    ).toEqual(['onboard', '--yes', '--no-install-service', '--run']);
   });
 });
 

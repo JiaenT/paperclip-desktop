@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
 import treeKill from 'tree-kill';
 import { parseEnvFile, type DesktopConfig } from './config.js';
@@ -20,6 +23,20 @@ export interface BackendStatus {
   managedByDesktop: boolean;
   message: string;
   logsTail: string[];
+}
+
+export function resolvePaperclipSpawnArgs(env: NodeJS.ProcessEnv): string[] {
+  const explicitConfig = env.PAPERCLIP_CONFIG?.trim();
+  const homeDir = env.PAPERCLIP_HOME?.trim() || path.join(os.homedir(), '.paperclip');
+  const instanceId = env.PAPERCLIP_INSTANCE_ID?.trim() || 'default';
+  const configPath =
+    explicitConfig && explicitConfig.length > 0
+      ? explicitConfig
+      : path.join(homeDir, 'instances', instanceId, 'config.json');
+
+  return existsSync(configPath)
+    ? ['run']
+    : ['onboard', '--yes', '--no-install-service', '--run'];
 }
 
 export class PaperclipBackendManager {
@@ -46,7 +63,7 @@ export class PaperclipBackendManager {
   }
 
   private pushLog(line: string): void {
-    const trimmed = line.trim();
+    const trimmed = line.replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, '').trim();
     if (!trimmed) return;
     this.logsTail.push(trimmed);
     if (this.logsTail.length > 40) {
@@ -140,7 +157,7 @@ export class PaperclipBackendManager {
       PORT: port,
     };
 
-    const child = spawn(node24.path, [paperclipBin, 'run', '--yes'], {
+    const child = spawn(node24.path, [paperclipBin, ...resolvePaperclipSpawnArgs(spawnEnv)], {
       env: spawnEnv,
       stdio: ['ignore', 'pipe', 'pipe'],
     });

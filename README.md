@@ -14,7 +14,7 @@ Native macOS desktop shell wrapping the **authentic upstream Paperclip UI** (`pa
    - Embedded `127.0.0.1` HTTP + WebSocket UI proxy server (`electron/main/proxy-server.ts`) forwards `/api/*` requests and rewrites cookie domains cleanly so both local and remote Route 2 HTTPS servers work without CORS/origin issues.
    - Configurable server switcher (`electron/connect.html`) persisted at `~/.paperclip-desktop/config.json`:
      - **Route 2 Remote Mode**: Connect directly to your cloud-hosted Paperclip Server backed by Supabase Postgres & Storage.
-     - **Local Mode**: Probes `http://127.0.0.1:3100/api/health` or spawns local `<node24+> <paperclipai> run --yes` with optional Supabase env overrides from `~/.paperclip-desktop/supabase.env`.
+     - **Local Mode**: Probes `http://127.0.0.1:3100/api/health` or spawns local `<node24+> <paperclipai> run` (or `paperclipai onboard --yes --no-install-service --run` on first-time setup) with optional Supabase env overrides from `~/.paperclip-desktop/supabase.env`.
    - Captures your real macOS login shell `PATH` (`$SHELL -lic 'env -0'`) to discover `node >= 24.11`, `paperclipai`, `agy` (Antigravity), and `codex` (Codex) from GUI-launched `.app` bundles.
 
 ## Supabase Configuration (Route 2 / Local Override)
