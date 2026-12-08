@@ -1,16 +1,13 @@
 # Paperclip Desktop (`dev.opc.paperclip`)
 
-Native macOS desktop shell wrapping the **authentic upstream Paperclip UI** (`paperclipai/paperclip@v2026.1207.0` — 100% preserved pages, routes, sidebar, dialogs, and functionality), upgraded with the **Liquid Glass** visual layer ([`liquidglass.onemorethink.dev/docs`](https://liquidglass.onemorethink.dev/docs) / `bilalgursen/liquid-glass` WebGL2 engine), **Supabase** backend support, and a local unsigned `arm64.dmg` installer.
+Native macOS desktop shell wrapping the **authentic upstream Paperclip UI** (`paperclipai/paperclip@v2026.1207.0` — 100% preserved original design, pages, routes, sidebar, dialogs, and functionality), with **bilingual zh-CN / en UI**, **Supabase** backend support, and a local unsigned `arm64.dmg` installer.
 
-## What Is Preserved vs Upgraded
+## Key Capabilities
 
-1. **100% Real Paperclip Functionality (`ui/`)**:
-   - Upstream Paperclip pages (`121` files in `ui/src/pages/`), routes (`ui/src/App.tsx`), sidebar, inbox, agent org chart, issues, routines, skills, approvals, secrets, and properties panels remain intact.
-2. **Liquid Glass Style Layer (`ui/src/components/liquid-glass/` + `ui/src/styles/liquid-glass-theme.css`)**:
-   - WebGL2 refractive optics (`<GlassLayer>`, `<GlassLens>`, `useGlassCanvas`) layered into `ui/src/components/ui/button.tsx`, `ui/src/components/ui/tabs.tsx`, `ui/src/components/ui/toggle-switch.tsx`, and `ui/src/components/ToastViewport.tsx` without altering Paperclip's component APIs or behavior.
-   - Light and dark themes stay synchronized via `document.documentElement.classList` (`.dark`), `data-theme`, and `<meta name="color-scheme" content="light dark" />`.
-   - Terminals (`.xterm`), code editors (`.cm-editor`), `<pre>`, and `<code>` stay crisp with backdrop-filter disabled.
-3. **Route 2 Cloud Server + Supabase & Local Mode (`apps/desktop/`)**:
+1. **100% Original Paperclip UI & Functionality (`ui/`)**:
+   - Upstream Paperclip visual styling, pages (`349` files in `ui/src/pages/`), routes (`ui/src/App.tsx`), sidebar, inbox, agent org chart, issues, routines, skills, approvals, secrets, and properties panels remain authentic.
+   - Adds non-intrusive bilingual i18n (`跟随系统 / 简体中文 / English`) across core navigation, status chips, Dashboard, Tasks, Agents, Approvals, Projects, Goals, Routines, Artifacts, Costs, Command Palette, and Settings, synced with macOS native menus and tray.
+2. **Route 2 Cloud Server + Supabase & Local Mode (`apps/desktop/`)**:
    - Embedded `127.0.0.1` HTTP + WebSocket UI proxy server (`electron/main/proxy-server.ts`) forwards `/api/*` requests and rewrites cookie domains cleanly so both local and remote Route 2 HTTPS servers work without CORS/origin issues.
    - Configurable server switcher (`electron/connect.html`) persisted at `~/.paperclip-desktop/config.json`:
      - **Route 2 Remote Mode**: Connect directly to your cloud-hosted Paperclip Server backed by Supabase Postgres & Storage.

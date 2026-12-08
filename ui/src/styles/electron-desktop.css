@@ -1,0 +1,27 @@
+/* Minimal macOS Electron frameless (hiddenInset) traffic-light drag spacing */
+html.is-electron .sidebar-shell-panel {
+  padding-top: 28px;
+}
+
+html.is-electron .sidebar-shell-panel > :first-child {
+  -webkit-app-region: no-drag;
+}
+
+html.is-electron .app-breadcrumb {
+  -webkit-app-region: drag;
+}
+
+html.is-electron .paperclip-app-shell:has(.sidebar-shell[style*="width: 0px"]) .app-breadcrumb {
+  padding-left: 74px;
+}
+
+html.is-electron .app-breadcrumb button,
+html.is-electron .app-breadcrumb a,
+html.is-electron .app-breadcrumb input,
+html.is-electron .app-breadcrumb select,
+html.is-electron .app-breadcrumb textarea,
+html.is-electron .app-breadcrumb [role="button"],
+html.is-electron .app-breadcrumb [role="tab"],
+html.is-electron .app-breadcrumb [data-slot="button"] {
+  -webkit-app-region: no-drag;
+}

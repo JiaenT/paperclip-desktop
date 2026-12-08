@@ -742,7 +742,7 @@ export function Costs({
       <Tabs className="min-w-0 max-w-full" value={mainTab} onValueChange={(value) => { setMainTab(value as typeof mainTab); setSearchParams(current => { const next = new URLSearchParams(current); next.set("tab", value); return next; }, { replace: true }); }}>
         {!lockTab ? (
           <div className="max-w-full overflow-x-auto pb-2">
-            <TabsList variant="default" className="justify-start">
+            <TabsList variant="line" className="justify-start">
               <TabsTrigger value="overview">{t("pages.overview")}</TabsTrigger>
               {!hideBudgetsTab ? <TabsTrigger value="budgets">{t("pages.budgets")}</TabsTrigger> : null}
               <TabsTrigger value="providers">{t("pages.providers")}</TabsTrigger>

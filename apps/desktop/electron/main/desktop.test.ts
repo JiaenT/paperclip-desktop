@@ -51,8 +51,8 @@ afterEach(async () => {
   }
 });
 
-describe('real Paperclip UI & verbatim Liquid Glass integrity', () => {
-  it('preserves all upstream Paperclip core pages and verbatim liquid-glass engine', () => {
+describe('real Paperclip UI & bilingual integrity', () => {
+  it('preserves all upstream Paperclip core pages and removes liquid-glass overrides', () => {
     const requiredPages = [
       'Dashboard.tsx',
       'Issues.tsx',
@@ -67,8 +67,8 @@ describe('real Paperclip UI & verbatim Liquid Glass integrity', () => {
       expect(existsSync(path.join(repoRoot, 'ui/src/pages', page))).toBe(true);
     }
     expect(existsSync(path.join(repoRoot, 'ui/src/App.tsx'))).toBe(true);
-    expect(existsSync(path.join(repoRoot, 'ui/src/components/liquid-glass/engine.ts'))).toBe(true);
-    expect(existsSync(path.join(repoRoot, 'ui/src/components/liquid-glass/glass-lens.tsx'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'ui/src/components/liquid-glass'))).toBe(false);
+    expect(existsSync(path.join(repoRoot, 'ui/src/styles/liquid-glass-theme.css'))).toBe(false);
   });
 
   it('selects run when instance config exists and non-interactive onboard otherwise', () => {
@@ -235,11 +235,11 @@ describe('proxy-server', () => {
     // 4. Real WebSocket reverse proxy round-trip
     const ws = new WebSocket(`ws://127.0.0.1:${proxy.port}/api/events/ws`);
     const echoed = await new Promise<string>((resolve, reject) => {
-      ws.once('open', () => ws.send('liquid-glass'));
+      ws.once('open', () => ws.send('paperclip-desktop'));
       ws.once('message', (data) => resolve(data.toString('utf8')));
       ws.once('error', reject);
     });
-    expect(echoed).toBe('echo:liquid-glass');
+    expect(echoed).toBe('echo:paperclip-desktop');
     ws.close();
     await new Promise<void>((resolve) => wss.close(() => resolve()));
   });

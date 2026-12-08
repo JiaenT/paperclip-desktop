@@ -12,7 +12,7 @@ export const desktopEn = {
   theme: {
     toLight: "Switch to light mode",
     toDark: "Switch to dark mode",
-    description: "Toggle between light and dark Liquid Glass appearance.",
+    description: "Toggle between light and dark appearance.",
   },
   nav: {
     newTask: "New Task",
@@ -128,7 +128,7 @@ export const desktopEn = {
     loadingSettings: "Loading general settings...",
     loadSettingsAction: "load general settings",
     appearanceAndLanguage: "Appearance & Language",
-    appearanceAndLanguageDesc: "Switch macOS Liquid Glass light/dark appearance and UI language.",
+    appearanceAndLanguageDesc: "Switch light/dark appearance and UI language.",
     noApprovalsPending: "No pending approvals.",
     noApprovalsAll: "No approvals yet.",
     selectOrgApprovals: "Select a workspace to view approvals.",
@@ -220,7 +220,7 @@ export const desktopZhCN: DeepStringShape<typeof desktopEn> = {
   theme: {
     toLight: "切换到浅色外观",
     toDark: "切换到深色外观",
-    description: "切换 macOS Liquid Glass 浅色 / 深色视觉外观。",
+    description: "切换浅色与深色外观。",
   },
   nav: {
     newTask: "新建任务",
@@ -232,7 +232,7 @@ export const desktopZhCN: DeepStringShape<typeof desktopEn> = {
     decisions: "待决策",
     status: "状态卡片",
     conferenceRoom: "会议室",
-    work: "工作区",
+    work: "工作",
     projects: "项目",
     routines: "例行任务",
     artifacts: "产物",
@@ -336,7 +336,7 @@ export const desktopZhCN: DeepStringShape<typeof desktopEn> = {
     loadingSettings: "正在加载通用设置...",
     loadSettingsAction: "加载通用设置",
     appearanceAndLanguage: "外观与语言",
-    appearanceAndLanguageDesc: "即时切换 macOS Liquid Glass 浅色/深色主题与界面语言（Agent 术语保留英文）。",
+    appearanceAndLanguageDesc: "即时切换浅色/深色外观与界面语言。",
     noApprovalsPending: "暂无待处理审批。",
     noApprovalsAll: "暂无审批记录。",
     selectOrgApprovals: "请选择一个工作区以查看审批。",

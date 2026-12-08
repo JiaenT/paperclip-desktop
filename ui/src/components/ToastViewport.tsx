@@ -44,7 +44,7 @@ function AnimatedToast({
   return (
     <li
       className={cn(
-        "pointer-events-auto rounded-2xl border shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_18px_42px_-14px_rgba(0,0,0,0.42)] backdrop-blur-2xl backdrop-saturate-150 transition-(--tp-transform-opacity) duration-200 ease-out",
+        "pointer-events-auto rounded-sm border shadow-lg backdrop-blur-xl transition-(--tp-transform-opacity) duration-200 ease-out",
         visible
           ? "translate-y-0 opacity-100"
           : "translate-y-3 opacity-0",

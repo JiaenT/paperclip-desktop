@@ -158,8 +158,8 @@ function createMainWindow(): BrowserWindow {
     minWidth: 1120,
     minHeight: 740,
     titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 22, y: 22 },
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0f19' : '#eef2f8',
+    trafficLightPosition: { x: 14, y: 14 },
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#18181b' : '#ffffff',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.cjs'),

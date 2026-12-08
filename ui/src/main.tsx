@@ -41,7 +41,7 @@ import { adoptHardLoadChatBootstrap } from "./lib/issue-chat-bootstrap";
 import { hasPendingWrites, subscribePendingWrites } from "./lib/reload-safety";
 import "@mdxeditor/editor/style.css";
 import "./index.css";
-import "./styles/liquid-glass-theme.css";
+import "./styles/electron-desktop.css";
 
 initPluginBridge(React, ReactDOM);
 

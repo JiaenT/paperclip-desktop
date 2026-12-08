@@ -25,7 +25,7 @@ export function createAppTray(handlers: {
   icon.setTemplateImage(true);
 
   const tray = new Tray(icon);
-  tray.setToolTip('Paperclip Desktop (Liquid Glass UI)');
+  tray.setToolTip('Paperclip Desktop');
   tray.setTitle(' Paperclip');
 
   const renderMenu = (opts?: {

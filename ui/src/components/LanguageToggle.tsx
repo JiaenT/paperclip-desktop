@@ -1,7 +1,6 @@
 import { Globe } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { type LocalePreference, useTranslation } from "@/i18n";
-import { GlassLens } from "@/components/liquid-glass/glass-lens";
 import { cn } from "@/lib/utils";
 
 type LanguageToggleVariant = "compact-menu-action" | "segmented";
@@ -36,13 +35,11 @@ export function LanguageToggle({
       <div
         role="radiogroup"
         aria-label={t("language.label")}
-        data-glass-host=""
         className={cn(
-          "relative isolate inline-flex items-center rounded-full bg-muted p-(--sz-3px)",
+          "inline-flex items-center rounded-md border border-border bg-muted p-0.5",
           className,
         )}
       >
-        <GlassLens value={preference} />
         {LOCALE_OPTIONS.map((option) => {
           const active = preference === option.value;
           return (
@@ -53,20 +50,13 @@ export function LanguageToggle({
               aria-checked={active}
               onClick={() => handleSelect(option.value)}
               className={cn(
-                "relative inline-flex h-8 cursor-pointer items-center justify-center rounded-full px-3.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex h-7 cursor-pointer items-center justify-center rounded-sm px-3 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "text-foreground [[data-glass-traveling]_&]:text-foreground/75"
+                  ? "bg-background text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {active ? (
-                <span
-                  data-glass-highlight=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-full bg-white shadow-xs dark:bg-white/18 [[data-glass-moving]_&]:opacity-0"
-                />
-              ) : null}
-              <span className="relative z-20">{t(option.labelKey)}</span>
+              {t(option.labelKey)}
             </button>
           );
         })}
@@ -88,7 +78,7 @@ export function LanguageToggle({
       <div
         role="radiogroup"
         aria-label={t("language.label")}
-        className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-muted/80 p-0.5"
+        className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-border bg-muted/80 p-0.5"
       >
         {LOCALE_OPTIONS.map((option) => {
           const active = preference === option.value;
@@ -101,9 +91,9 @@ export function LanguageToggle({
               title={t(option.labelKey)}
               onClick={() => handleSelect(option.value)}
               className={cn(
-                "cursor-pointer rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap transition-colors",
+                "cursor-pointer rounded-sm px-2 py-0.5 text-[11px] font-medium whitespace-nowrap transition-colors",
                 active
-                  ? "bg-background text-foreground shadow-xs dark:bg-white/15"
+                  ? "bg-background text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
