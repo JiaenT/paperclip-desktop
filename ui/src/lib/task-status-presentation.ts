@@ -1,4 +1,5 @@
 import type { IssueBlockerAttention } from "@paperclipai/shared";
+import { i18n } from "@/i18n";
 
 /**
  * Everything a task status surface needs to pick its glyph and label. Every
@@ -24,7 +25,8 @@ export interface TaskStatusPresentation {
 }
 
 export function taskStatusLabel(status: string): string {
-  return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const fallback = status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return i18n.t(`status.task.${status}`, { ns: "desktop", defaultValue: fallback });
 }
 
 function blockedAttentionLabel(blockerAttention: IssueBlockerAttention | null | undefined) {

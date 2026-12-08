@@ -8,6 +8,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { AuditFeed, type AuditFeedMode } from "./AuditFeed";
 import { AuditHub } from "./AuditHub";
 import { auditScopeFromSearchParams } from "./audit-navigation";
+import { useTranslation } from "@/i18n";
 
 /**
  * Canonical `/:company/activity` entrypoint for the Audit hub. It retains the
@@ -16,6 +17,7 @@ import { auditScopeFromSearchParams } from "./audit-navigation";
  * links can preset it and links stay shareable. The server enforces both tiers.
  */
 export function CompanyActivity() {
+  const { t } = useTranslation("desktop");
   const { enabled: streamlinedUiEnabled } = useStreamlinedUiEnabled();
   const { selectedCompanyId } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
@@ -37,8 +39,8 @@ export function CompanyActivity() {
   ].includes(actionParam ?? "") ? actionParam! : "__all";
 
   useEffect(() => {
-    if (!streamlinedUiEnabled) setBreadcrumbs([{ label: "Activity" }]);
-  }, [setBreadcrumbs, streamlinedUiEnabled]);
+    if (!streamlinedUiEnabled) setBreadcrumbs([{ label: t("pages.activity") }]);
+  }, [setBreadcrumbs, streamlinedUiEnabled, t]);
 
   const handleModeChange = useCallback(
     (next: AuditFeedMode) => {

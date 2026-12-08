@@ -31,6 +31,7 @@ import { Download, Network, Upload, Layers, Paperclip } from "lucide-react";
 import { AGENT_ROLE_LABELS, type Agent } from "@paperclipai/shared";
 import { useCloudInstance } from "@/hooks/useCloudInstance";
 import { useHiddenSettings } from "@/hooks/useHiddenSettings";
+import { useTranslation } from "@/i18n";
 
 const modelLabels = new Map([...claudeModels, ...codexModels].map(model => [model.id, model.label]));
 const MIN_ZOOM = 0.05;
@@ -133,6 +134,7 @@ export interface OrgChartProps {
 }
 
 export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, matchingAgentIds, embedded = false, controlsContainer, actionsRef, enableTaskLayer = false }: OrgChartProps = {}) {
+  const { t } = useTranslation("desktop");
   const { selectedCompanyId } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
   const navigate = useNavigate();
@@ -173,8 +175,8 @@ export function OrgChart({ orgTree: providedOrgTree, agents: providedAgents, mat
   }, [agents]);
 
   useEffect(() => {
-    if (!embedded) setBreadcrumbs([{ label: "Org Chart" }]);
-  }, [embedded, setBreadcrumbs]);
+    if (!embedded) setBreadcrumbs([{ label: t("pages.orgChart") }]);
+  }, [embedded, setBreadcrumbs, t]);
 
   const [tasksVisible, setShowTasks] = useState(simulateTasks);
   const showTasks = enableTaskLayer && tasksVisible;

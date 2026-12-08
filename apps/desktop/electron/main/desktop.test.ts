@@ -109,6 +109,26 @@ describe('real Paperclip UI & verbatim Liquid Glass integrity', () => {
       expect(zhVal, `${key} should keep Agent in English`).not.toContain('智能体');
     }
 
+    // Verify locked glossary & 7 task status enums from Spec v1.0
+    expect(desktopZhCN.nav.dashboard).toBe('总览');
+    expect(desktopZhCN.nav.agents).toBe('Agent');
+    expect(desktopZhCN.nav.organization).toBe('组织');
+    expect(desktopZhCN.nav.workspaces).toBe('工作区');
+    expect(desktopZhCN.nav.tasks).toBe('任务');
+    expect(desktopZhCN.nav.routines).toBe('例行任务');
+    expect(desktopZhCN.nav.artifacts).toBe('产物');
+    expect(desktopZhCN.nav.inbox).toBe('收件箱');
+    expect(desktopZhCN.nav.costs).toBe('用量与成本');
+    expect(desktopZhCN.status.task).toMatchObject({
+      backlog: '待规划',
+      todo: '待办',
+      in_progress: '进行中',
+      in_review: '审核中',
+      done: '已完成',
+      blocked: '已阻塞',
+      cancelled: '已取消',
+    });
+
     expect(normalizeDesktopLocalePreference('zh-CN')).toBe('zh-CN');
     expect(normalizeDesktopLocalePreference('invalid')).toBe('system');
     expect(resolveDesktopLocale('system', 'zh-Hans-CN')).toBe('zh-CN');

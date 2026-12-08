@@ -98,6 +98,7 @@ import {
   issueTrailingColumns,
 } from "../components/IssueColumns";
 import { IssueFiltersPopover } from "../components/IssueFiltersPopover";
+import { useTranslation } from "@/i18n";
 import { InboxArchiveButton, IssueRow } from "../components/IssueRow";
 import { BlockedInboxView } from "../components/BlockedInboxView";
 import { SwipeToArchive } from "../components/SwipeToArchive";
@@ -866,6 +867,13 @@ function StreamlinedInbox({
   toolbarContext,
   surfaceLabel = "Inbox",
 }: InboxSurfaceProps) {
+  const { t } = useTranslation("desktop");
+  const displaySurfaceLabel =
+    surfaceLabel === "Tasks"
+      ? t("pages.tasks")
+      : surfaceLabel === "Inbox"
+        ? t("pages.inbox")
+        : surfaceLabel;
   const streamlinedUiEnabled = true;
   const { selectedCompanyId } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
@@ -911,11 +919,11 @@ function StreamlinedInbox({
   const issueLinkState = useMemo(
     () =>
       createIssueDetailLocationState(
-        surfaceLabel,
+        displaySurfaceLabel,
         `${location.pathname}${location.search}${location.hash}`,
         "inbox",
       ),
-    [surfaceLabel, location.pathname, location.search, location.hash],
+    [displaySurfaceLabel, location.pathname, location.search, location.hash],
   );
 
   const { data: session, isLoading: isSessionLoading } = useQuery({
@@ -963,8 +971,8 @@ function StreamlinedInbox({
   const externalObjectsEnabled = experimentalSettings?.enableExternalObjects === true;
 
   useEffect(() => {
-    setBreadcrumbs([{ label: surfaceLabel }]);
-  }, [setBreadcrumbs, surfaceLabel]);
+    setBreadcrumbs([{ label: displaySurfaceLabel }]);
+  }, [setBreadcrumbs, displaySurfaceLabel]);
 
   useEffect(() => {
     saveLastInboxTab(tab);
@@ -2806,7 +2814,7 @@ function StreamlinedInbox({
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
-              placeholder={`Search ${surfaceLabel.toLowerCase()}…`}
+              placeholder={`${t("nav.search")} ${displaySurfaceLabel}…`}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
