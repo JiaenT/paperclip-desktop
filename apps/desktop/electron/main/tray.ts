@@ -1,11 +1,13 @@
 import { Menu, Tray, nativeImage } from 'electron';
 import type { BackendStatus } from './backend-manager.js';
+import type { DesktopResolvedLocale } from './config.js';
 
 export interface TrayController {
   update(opts: {
     status: BackendStatus;
     agyPath: string | null;
     codexPath: string | null;
+    resolvedLocale: DesktopResolvedLocale;
   }): void;
   destroy(): void;
 }
@@ -30,30 +32,60 @@ export function createAppTray(handlers: {
     status: BackendStatus;
     agyPath: string | null;
     codexPath: string | null;
+    resolvedLocale: DesktopResolvedLocale;
   }) => {
-    const statusText = opts
-      ? `${opts.status.state === 'connected' ? 'Connected' : opts.status.state} · ${
-          opts.status.mode === 'remote' ? 'Cloud' : 'Local'
-        }`
-      : 'Starting…';
+    const isZh = opts?.resolvedLocale === 'zh-CN';
+    const stateLabel = opts
+      ? opts.status.state === 'connected'
+        ? isZh
+          ? '已连接'
+          : 'Connected'
+        : opts.status.state === 'starting'
+          ? isZh
+            ? '启动中'
+            : 'Starting'
+          : opts.status.state
+      : isZh
+        ? '启动中…'
+        : 'Starting…';
+
+    const modeLabel = opts
+      ? opts.status.mode === 'remote'
+        ? isZh
+          ? '云端 Route 2'
+          : 'Cloud'
+        : isZh
+          ? '本地'
+          : 'Local'
+      : '';
+
+    const statusText = opts ? `${stateLabel} · ${modeLabel}` : stateLabel;
     const toolsText = opts
-      ? `Tools: agy ${opts.agyPath ? '✓' : '✗'} · codex ${opts.codexPath ? '✓' : '✗'}`
-      : 'Scanning tools…';
+      ? `${isZh ? '本地工具' : 'Tools'}: agy ${opts.agyPath ? '✓' : '✗'} · codex ${opts.codexPath ? '✓' : '✗'}`
+      : isZh
+        ? '正在扫描工具…'
+        : 'Scanning tools…';
 
     const menu = Menu.buildFromTemplate([
-      { label: 'Open Paperclip Desktop', click: handlers.onShowWindow },
+      {
+        label: isZh ? '打开 Paperclip Desktop' : 'Open Paperclip Desktop',
+        click: handlers.onShowWindow,
+      },
       { type: 'separator' },
       { label: statusText, enabled: false },
       { label: toolsText, enabled: false },
       { type: 'separator' },
-      { label: 'Server Settings / Connect Supabase Cloud…', click: handlers.onOpenSettings },
       {
-        label: 'Restart Local Server',
+        label: isZh ? '服务器设置 / 连接 Supabase 云端…' : 'Server Settings / Connect Supabase Cloud…',
+        click: handlers.onOpenSettings,
+      },
+      {
+        label: isZh ? '重启本地服务' : 'Restart Local Server',
         enabled: opts?.status.mode === 'local',
         click: handlers.onRestartLocalServer,
       },
       { type: 'separator' },
-      { label: 'Quit Paperclip Desktop', click: handlers.onQuit },
+      { label: isZh ? '退出 Paperclip Desktop' : 'Quit Paperclip Desktop', click: handlers.onQuit },
     ]);
     tray.setContextMenu(menu);
   };

@@ -4,27 +4,46 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <title>Paperclip Desktop — Server Connection</title>
+    <title>Paperclip Desktop</title>
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #eef2f8;
+        --bg: radial-gradient(115% 85% at 10% 0%, rgba(190, 224, 255, 0.72) 0%, transparent 56%),
+          radial-gradient(95% 80% at 92% 6%, rgba(214, 206, 255, 0.65) 0%, transparent 52%),
+          linear-gradient(180deg, #f7f9fc 0%, #eef2f8 100%);
         --fg: #0f172a;
-        --muted: #475569;
+        --muted: #64748b;
         --card: rgba(255, 255, 255, 0.72);
-        --border: rgba(15, 23, 42, 0.1);
-        --input-bg: rgba(255, 255, 255, 0.8);
-        --accent: #2563eb;
+        --surface-border: rgba(255, 255, 255, 0.85);
+        --hairline: rgba(15, 23, 42, 0.08);
+        --highlight: rgba(255, 255, 255, 0.9);
+        --input-bg: rgba(255, 255, 255, 0.72);
+        --pill-track: rgba(15, 23, 42, 0.06);
+        --pill-active: rgba(255, 255, 255, 0.94);
+        --accent: #007aff;
+        --accent-hover: #0066d6;
+        --ok: #10b981;
+        --warn: #f59e0b;
+        --err: #ef4444;
+        --shadow: 0 28px 72px -20px rgba(15, 23, 42, 0.18), 0 8px 24px -6px rgba(15, 23, 42, 0.08);
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #0b0f19;
+          --bg: radial-gradient(115% 85% at 10% 0%, rgba(37, 99, 235, 0.24) 0%, transparent 56%),
+            radial-gradient(95% 80% at 92% 6%, rgba(124, 58, 237, 0.2) 0%, transparent 52%),
+            linear-gradient(180deg, #10141f 0%, #0b0e17 100%);
           --fg: #f8fafc;
           --muted: #94a3b8;
-          --card: rgba(20, 27, 45, 0.72);
-          --border: rgba(255, 255, 255, 0.14);
-          --input-bg: rgba(15, 23, 42, 0.65);
-          --accent: #3b82f6;
+          --card: rgba(26, 32, 46, 0.68);
+          --surface-border: rgba(255, 255, 255, 0.16);
+          --hairline: rgba(255, 255, 255, 0.1);
+          --highlight: rgba(255, 255, 255, 0.16);
+          --input-bg: rgba(255, 255, 255, 0.07);
+          --pill-track: rgba(255, 255, 255, 0.08);
+          --pill-active: rgba(255, 255, 255, 0.16);
+          --accent: #0a84ff;
+          --accent-hover: #3399ff;
+          --shadow: 0 32px 84px -20px rgba(0, 0, 0, 0.68), 0 8px 24px -6px rgba(0, 0, 0, 0.42);
         }
       }
       * { box-sizing: border-box; }
@@ -33,101 +52,347 @@
         min-height: 100vh;
         display: grid;
         place-items: center;
-        padding: 24px;
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+        padding: 36px 24px;
+        font-family: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Inter", sans-serif;
         color: var(--fg);
-        background:
-          radial-gradient(60% 55% at 18% 15%, rgba(56, 189, 248, 0.22), transparent 70%),
-          radial-gradient(55% 50% at 82% 18%, rgba(99, 102, 241, 0.22), transparent 70%),
-          radial-gradient(50% 50% at 50% 90%, rgba(16, 185, 129, 0.16), transparent 70%),
-          var(--bg);
+        background: var(--bg);
         -webkit-app-region: drag;
+        -webkit-font-smoothing: antialiased;
       }
-      .card {
-        width: min(560px, 100%);
+      .shell {
+        width: min(520px, 100%);
         padding: 28px;
-        border-radius: 24px;
+        border-radius: 26px;
         background: var(--card);
-        border: 1px solid var(--border);
-        backdrop-filter: blur(26px) saturate(180%);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        border: 1px solid var(--surface-border);
+        backdrop-filter: blur(32px) saturate(185%);
+        -webkit-backdrop-filter: blur(32px) saturate(185%);
+        box-shadow: inset 0 1px 0 var(--highlight), var(--shadow);
         -webkit-app-region: no-drag;
       }
-      h1 { margin: 0 0 6px; font-size: 20px; font-weight: 650; }
-      p { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
-      .pill {
-        display: inline-flex; align-items: center; gap: 8px;
-        padding: 6px 12px; border-radius: 999px; font-size: 12px;
-        border: 1px solid var(--border); margin-bottom: 16px;
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
       }
-      label { display: block; font-size: 12px; font-weight: 600; margin: 12px 0 6px; color: var(--muted); }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 500;
+        background: var(--input-bg);
+        border: 1px solid var(--hairline);
+        color: var(--fg);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--warn);
+        flex-shrink: 0;
+      }
+      .dot.connected { background: var(--ok); }
+      .dot.error { background: var(--err); }
+      .lang-segmented {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--pill-track);
+        border: 1px solid var(--hairline);
+      }
+      .lang-btn {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+      }
+      .lang-btn.active {
+        background: var(--pill-active);
+        color: var(--fg);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 22px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .subtitle {
+        margin: 0 0 22px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        margin: 14px 0 6px;
+        color: var(--muted);
+      }
       input, select {
-        width: 100%; height: 40px; border-radius: 12px;
-        border: 1px solid var(--border); background: var(--input-bg);
-        color: var(--fg); padding: 0 12px; font-size: 13px;
+        width: 100%;
+        height: 40px;
+        border-radius: 12px;
+        border: 1px solid var(--hairline);
+        background: var(--input-bg);
+        color: var(--fg);
+        padding: 0 12px;
+        font-size: 13px;
+        outline: none;
+        transition: border-color 140ms ease, box-shadow 140ms ease;
       }
-      .row { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
-      button {
-        height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border);
-        background: var(--input-bg); color: var(--fg); font-size: 13px; font-weight: 600; cursor: pointer;
+      input:focus, select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
       }
-      button.primary {
-        background: var(--accent); color: #fff; border-color: transparent;
+      .actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 22px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        height: 38px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--hairline);
+        background: var(--input-bg);
+        color: var(--fg);
+        font-size: 13px;
+        font-weight: 550;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: inset 0 1px 0 var(--highlight);
+        transition: background-color 140ms ease, transform 120ms ease;
+      }
+      .btn:hover { background: var(--pill-active); }
+      .btn:active { transform: scale(0.98); }
+      .btn.primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: transparent;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 18px -6px color-mix(in srgb, var(--accent) 60%, transparent);
+      }
+      .btn.primary:hover { background: var(--accent-hover); }
+      details {
+        margin-top: 20px;
+        border-top: 1px solid var(--hairline);
+        padding-top: 14px;
+      }
+      summary {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+        cursor: pointer;
+        user-select: none;
+        list-style: none;
+      }
+      summary::-webkit-details-marker { display: none; }
+      summary::before {
+        content: "▸ ";
+        display: inline-block;
+        transition: transform 140ms ease;
+      }
+      details[open] summary::before {
+        content: "▾ ";
+      }
+      .diag-meta {
+        margin-top: 10px;
+        font-size: 11.5px;
+        color: var(--muted);
+        line-height: 1.5;
       }
       pre {
-        margin: 14px 0 0; padding: 10px 12px; border-radius: 12px;
-        background: rgba(0, 0, 0, 0.35); color: #cbd5e1;
-        font-size: 11px; max-height: 140px; overflow: auto; white-space: pre-wrap;
+        margin: 10px 0 0;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.06);
+        color: var(--fg);
+        border: 1px solid var(--hairline);
+        font-size: 11px;
+        line-height: 1.45;
+        max-height: 140px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
       }
-      .meta { margin-top: 12px; font-size: 11px; color: var(--muted); }
+      @media (prefers-color-scheme: dark) {
+        pre { background: rgba(0, 0, 0, 0.36); color: #cbd5e1; }
+      }
     </style>
   </head>
   <body>
-    <div class="card">
-      <div class="pill" id="statusPill">Checking Paperclip Server…</div>
-      <h1>Paperclip Desktop</h1>
-      <p>Runs the full Paperclip UI in Liquid Glass style, connected to either your local Paperclip server or a hosted Supabase-backed Paperclip Control Plane.</p>
-
-      <label for="mode">Connection Mode</label>
-      <select id="mode">
-        <option value="local">Local Paperclip Server (local / supabase.env)</option>
-        <option value="remote">Remote Cloud Paperclip Server (Route 2 + Supabase)</option>
-      </select>
-
-      <label for="serverUrl">Paperclip Server URL</label>
-      <input id="serverUrl" type="text" placeholder="http://127.0.0.1:3100" />
-
-      <div class="row">
-        <button class="primary" id="saveBtn">Save &amp; Connect</button>
-        <button id="retryBtn">Retry Connection</button>
-        <button id="openBtn" style="display:none">Open Paperclip UI</button>
-        <button id="folderBtn">Open Config Folder</button>
+    <main class="shell">
+      <div class="top-bar">
+        <div class="status-pill">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Checking server…</span>
+        </div>
+        <div class="lang-segmented" role="radiogroup" aria-label="Language">
+          <button type="button" class="lang-btn" data-locale="system">自动</button>
+          <button type="button" class="lang-btn" data-locale="zh-CN">中文</button>
+          <button type="button" class="lang-btn" data-locale="en">EN</button>
+        </div>
       </div>
 
-      <div class="meta" id="diag"></div>
-      <pre id="logs" hidden></pre>
-    </div>
+      <h1 id="titleEl">Paperclip Desktop</h1>
+      <p class="subtitle" id="subtitleEl"></p>
+
+      <label for="mode" id="modeLabel"></label>
+      <select id="mode">
+        <option value="local" id="optLocal"></option>
+        <option value="remote" id="optRemote"></option>
+      </select>
+
+      <label for="serverUrl" id="urlLabel"></label>
+      <input id="serverUrl" type="text" placeholder="http://127.0.0.1:3100" />
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="saveBtn"></button>
+        <button type="button" class="btn" id="retryBtn"></button>
+        <button type="button" class="btn" id="openBtn" style="display:none"></button>
+        <button type="button" class="btn" id="folderBtn"></button>
+      </div>
+
+      <details id="diagnosticsDetails">
+        <summary id="diagSummary"></summary>
+        <div class="diag-meta" id="diagEl"></div>
+        <pre id="logsEl" hidden></pre>
+      </details>
+    </main>
 
     <script>
+      const STRINGS = {
+        'zh-CN': {
+          subtitle: 'macOS Liquid Glass 原生桌面端，支持连接本地 Paperclip 服务或云端 Route 2 + Supabase 控制面。',
+          modeLabel: '连接模式',
+          optLocal: '本地 Paperclip 服务（local / supabase.env）',
+          optRemote: '云端 Paperclip 服务（Route 2 + Supabase）',
+          urlLabel: '服务地址',
+          saveBtn: '保存并连接',
+          retryBtn: '重试连接',
+          openBtn: '打开 Paperclip',
+          folderBtn: '配置目录',
+          diagSummary: '高级诊断与运行日志',
+          checking: '正在检测服务…',
+          saving: '正在保存并连接…',
+          retrying: '正在重新连接…',
+          states: {
+            starting: '正在连接服务',
+            connected: '服务已连接',
+            'missing-runtime': '缺少本地运行时',
+            unreachable: '无法连接服务',
+            error: '启动异常',
+          },
+          found: '已就绪',
+          missing: '未检测到',
+          langNames: { system: '自动', 'zh-CN': '中文', en: 'EN' },
+        },
+        en: {
+          subtitle: 'Native macOS Liquid Glass shell for your local Paperclip server or Route 2 Supabase Control Plane.',
+          modeLabel: 'Connection Mode',
+          optLocal: 'Local Paperclip Server (local / supabase.env)',
+          optRemote: 'Remote Cloud Paperclip Server (Route 2 + Supabase)',
+          urlLabel: 'Server URL',
+          saveBtn: 'Save & Connect',
+          retryBtn: 'Retry',
+          openBtn: 'Open Paperclip',
+          folderBtn: 'Config Folder',
+          diagSummary: 'Advanced Diagnostics & Logs',
+          checking: 'Checking server…',
+          saving: 'Saving & connecting…',
+          retrying: 'Retrying connection…',
+          states: {
+            starting: 'Connecting',
+            connected: 'Connected',
+            'missing-runtime': 'Runtime Missing',
+            unreachable: 'Unreachable',
+            error: 'Error',
+          },
+          found: 'found',
+          missing: 'missing',
+          langNames: { system: 'Auto', 'zh-CN': '中文', en: 'EN' },
+        },
+      };
+
       const api = window.paperclipDesktop;
       const modeEl = document.getElementById('mode');
       const urlEl = document.getElementById('serverUrl');
-      const pillEl = document.getElementById('statusPill');
-      const diagEl = document.getElementById('diag');
-      const logsEl = document.getElementById('logs');
+      const dotEl = document.getElementById('statusDot');
+      const statusTextEl = document.getElementById('statusText');
+      const diagDetails = document.getElementById('diagnosticsDetails');
+      const diagEl = document.getElementById('diagEl');
+      const logsEl = document.getElementById('logsEl');
       const openBtn = document.getElementById('openBtn');
+      let latestState = null;
+
+      function applyCopy(resolvedLocale, prefLocale) {
+        const dict = STRINGS[resolvedLocale === 'zh-CN' ? 'zh-CN' : 'en'];
+        document.documentElement.lang = resolvedLocale;
+        document.getElementById('subtitleEl').textContent = dict.subtitle;
+        document.getElementById('modeLabel').textContent = dict.modeLabel;
+        document.getElementById('optLocal').textContent = dict.optLocal;
+        document.getElementById('optRemote').textContent = dict.optRemote;
+        document.getElementById('urlLabel').textContent = dict.urlLabel;
+        document.getElementById('saveBtn').textContent = dict.saveBtn;
+        document.getElementById('retryBtn').textContent = dict.retryBtn;
+        openBtn.textContent = dict.openBtn;
+        document.getElementById('folderBtn').textContent = dict.folderBtn;
+        document.getElementById('diagSummary').textContent = dict.diagSummary;
+
+        document.querySelectorAll('.lang-btn').forEach((btn) => {
+          const val = btn.getAttribute('data-locale');
+          btn.textContent = dict.langNames[val] || val;
+          btn.classList.toggle('active', val === prefLocale);
+        });
+        return dict;
+      }
 
       function render(state) {
+        latestState = state;
+        const resolvedLocale = state.resolvedLocale || 'en';
+        const prefLocale = (state.config && state.config.locale) || 'system';
+        const dict = applyCopy(resolvedLocale, prefLocale);
+
+        try {
+          window.localStorage.setItem('paperclip.locale', prefLocale);
+        } catch {}
+
         modeEl.value = state.config.mode;
         urlEl.value = state.config.serverUrl;
-        pillEl.textContent = state.backendStatus.state.toUpperCase() + ': ' + state.backendStatus.message;
-        openBtn.style.display = state.backendStatus.state === 'connected' ? 'inline-flex' : 'none';
+
+        const st = state.backendStatus.state;
+        const stateTitle = dict.states[st] || st.toUpperCase();
+        statusTextEl.textContent =
+          st === 'connected' ? stateTitle : stateTitle + ' · ' + state.backendStatus.message;
+        dotEl.className = 'dot' + (st === 'connected' ? ' connected' : st === 'starting' ? '' : ' error');
+        openBtn.style.display = st === 'connected' ? 'inline-flex' : 'none';
+
+        if (st === 'error' || st === 'missing-runtime' || st === 'unreachable') {
+          diagDetails.open = true;
+        }
+
         const d = state.diagnostics;
         diagEl.textContent =
-          'Node >=24.11: ' + (d.node24 ? d.node24.version : 'missing') +
-          ' | paperclipai CLI: ' + (d.paperclipCli ? 'found' : 'missing') +
-          ' | agy: ' + (d.agyPath ? 'found' : 'missing') +
-          ' | codex: ' + (d.codexPath ? 'found' : 'not found');
+          'Node >=24.11: ' + (d.node24 ? d.node24.version : dict.missing) +
+          ' | paperclipai: ' + (d.paperclipCli ? dict.found : dict.missing) +
+          ' | agy: ' + (d.agyPath ? dict.found : dict.missing) +
+          ' | codex: ' + (d.codexPath ? dict.found : dict.missing);
+
         if (state.backendStatus.logsTail && state.backendStatus.logsTail.length > 0) {
           logsEl.hidden = false;
           logsEl.textContent = state.backendStatus.logsTail.join('\n');
@@ -136,6 +401,14 @@
         }
       }
 
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const nextLocale = btn.getAttribute('data-locale');
+          const next = await api.setLocale(nextLocale);
+          render(next);
+        });
+      });
+
       modeEl.addEventListener('change', () => {
         if (modeEl.value === 'local' && !urlEl.value.trim()) {
           urlEl.value = 'http://127.0.0.1:3100';
@@ -143,16 +416,23 @@
       });
 
       document.getElementById('saveBtn').addEventListener('click', async () => {
-        pillEl.textContent = 'Saving & connecting…';
-        const next = await api.saveServerConfig({
-          mode: modeEl.value,
-          serverUrl: urlEl.value.trim() || 'http://127.0.0.1:3100',
-        });
-        render(next);
+        const dict = STRINGS[(latestState && latestState.resolvedLocale) === 'zh-CN' ? 'zh-CN' : 'en'];
+        statusTextEl.textContent = dict.saving;
+        try {
+          const next = await api.saveServerConfig({
+            mode: modeEl.value,
+            serverUrl: urlEl.value.trim() || 'http://127.0.0.1:3100',
+          });
+          render(next);
+        } catch (err) {
+          statusTextEl.textContent = err && err.message ? err.message : String(err);
+          dotEl.className = 'dot error';
+        }
       });
 
       document.getElementById('retryBtn').addEventListener('click', async () => {
-        pillEl.textContent = 'Retrying connection…';
+        const dict = STRINGS[(latestState && latestState.resolvedLocale) === 'zh-CN' ? 'zh-CN' : 'en'];
+        statusTextEl.textContent = dict.retrying;
         render(await api.retryConnect());
       });
 

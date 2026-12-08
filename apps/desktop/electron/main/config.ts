@@ -3,15 +3,31 @@ import os from 'node:os';
 import path from 'node:path';
 
 export type ServerMode = 'local' | 'remote';
+export type DesktopLocalePreference = 'system' | 'zh-CN' | 'en';
+export type DesktopResolvedLocale = 'zh-CN' | 'en';
 
 export interface DesktopConfig {
   mode: ServerMode;
   serverUrl: string;
   autoStartLocalServer: boolean;
   supabaseEnvPath: string;
+  locale: DesktopLocalePreference;
 }
 
 export const DEFAULT_LOCAL_SERVER_URL = 'http://127.0.0.1:3100';
+
+export function normalizeDesktopLocalePreference(value: unknown): DesktopLocalePreference {
+  if (value === 'zh-CN' || value === 'en' || value === 'system') return value;
+  return 'system';
+}
+
+export function resolveDesktopLocale(
+  pref: DesktopLocalePreference,
+  systemLocale = Intl.DateTimeFormat().resolvedOptions().locale || 'en',
+): DesktopResolvedLocale {
+  if (pref === 'zh-CN' || pref === 'en') return pref;
+  return /^zh\b/i.test(systemLocale) ? 'zh-CN' : 'en';
+}
 
 export function resolveDesktopHomeDir(): string {
   return path.join(os.homedir(), '.paperclip-desktop');
@@ -27,6 +43,7 @@ export function defaultDesktopConfig(): DesktopConfig {
     serverUrl: DEFAULT_LOCAL_SERVER_URL,
     autoStartLocalServer: true,
     supabaseEnvPath: path.join(resolveDesktopHomeDir(), 'supabase.env'),
+    locale: 'system',
   };
 }
 
@@ -44,6 +61,7 @@ export function loadDesktopConfig(): DesktopConfig {
       serverUrl: (raw.serverUrl || defaults.serverUrl).trim().replace(/\/+$/, ''),
       autoStartLocalServer: raw.autoStartLocalServer !== false,
       supabaseEnvPath: raw.supabaseEnvPath || defaults.supabaseEnvPath,
+      locale: normalizeDesktopLocalePreference(raw.locale),
     };
   } catch {
     saveDesktopConfig(defaults);
@@ -60,6 +78,7 @@ export function saveDesktopConfig(config: DesktopConfig): void {
       {
         ...config,
         serverUrl: config.serverUrl.trim().replace(/\/+$/, ''),
+        locale: normalizeDesktopLocalePreference(config.locale),
       },
       null,
       2,

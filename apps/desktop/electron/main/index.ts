@@ -5,9 +5,13 @@ import log from 'electron-log/main.js';
 import { PaperclipBackendManager } from './backend-manager.js';
 import {
   loadDesktopConfig,
+  normalizeDesktopLocalePreference,
   resolveDesktopHomeDir,
+  resolveDesktopLocale,
   saveDesktopConfig,
+  type DesktopLocalePreference,
 } from './config.js';
+import { installApplicationMenu } from './menu.js';
 import { startDesktopUiProxyServer, type DesktopUiProxyServer } from './proxy-server.js';
 import {
   captureLoginShellEnv,
@@ -52,6 +56,7 @@ function isExternalUrl(targetUrl: string): boolean {
 
 async function buildStateSnapshot() {
   const config = loadDesktopConfig();
+  const resolvedLocale = resolveDesktopLocale(config.locale, app.getLocale());
   const [node24, paperclipCli, tools] = await Promise.all([
     findNode24PlusBinary(shellEnv),
     Promise.resolve(findPaperclipCliBinary(shellEnv)),
@@ -59,6 +64,7 @@ async function buildStateSnapshot() {
   ]);
   return {
     config,
+    resolvedLocale,
     backendStatus: backendManager!.getStatus(),
     diagnostics: {
       node24,
@@ -69,12 +75,23 @@ async function buildStateSnapshot() {
   };
 }
 
-async function refreshTrayAndNotifyWindow(): Promise<void> {
+async function refreshTrayMenuAndNotifyWindow(): Promise<void> {
   const snapshot = await buildStateSnapshot();
   tray?.update({
     status: snapshot.backendStatus,
     agyPath: snapshot.diagnostics.agyPath,
     codexPath: snapshot.diagnostics.codexPath,
+    resolvedLocale: snapshot.resolvedLocale,
+  });
+  installApplicationMenu({
+    localePreference: snapshot.config.locale,
+    resolvedLocale: snapshot.resolvedLocale,
+    isLocalMode: snapshot.config.mode === 'local',
+    onOpenSettings: openSettingsWindow,
+    onRestartLocalServer: restartLocalServer,
+    onSetLocale: (next) => {
+      void updateLocalePreference(next);
+    },
   });
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('desktop:status', snapshot);
@@ -90,16 +107,43 @@ function loadAppUrl(win: BrowserWindow): void {
   }
 }
 
+async function updateLocalePreference(nextLocale: DesktopLocalePreference) {
+  const current = loadDesktopConfig();
+  saveDesktopConfig({
+    ...current,
+    locale: normalizeDesktopLocalePreference(nextLocale),
+  });
+  await refreshTrayMenuAndNotifyWindow();
+  return buildStateSnapshot();
+}
+
+function openSettingsWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createMainWindow();
+  }
+  mainWindow!.show();
+  mainWindow!.focus();
+  void connectAndOpenIfReady(true);
+}
+
+function restartLocalServer() {
+  void (async () => {
+    await backendManager?.stop();
+    await connectAndOpenIfReady(false);
+  })();
+}
+
 async function connectAndOpenIfReady(openSettingsOnly = false): Promise<void> {
   if (!mainWindow || mainWindow.isDestroyed() || !backendManager) return;
   if (openSettingsOnly) {
     void mainWindow.loadFile(resolveConnectHtmlPath());
+    await refreshTrayMenuAndNotifyWindow();
     return;
   }
   const config = loadDesktopConfig();
   proxyServer?.setTargetServerUrl(config.serverUrl);
   const status = await backendManager.ensureRunning(config, shellEnv);
-  await refreshTrayAndNotifyWindow();
+  await refreshTrayMenuAndNotifyWindow();
   if (status.state === 'connected') {
     loadAppUrl(mainWindow);
   } else {
@@ -114,7 +158,7 @@ function createMainWindow(): BrowserWindow {
     minWidth: 1120,
     minHeight: 740,
     titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 14, y: 14 },
+    trafficLightPosition: { x: 22, y: 22 },
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0f19' : '#eef2f8',
     show: false,
     webPreferences: {
@@ -189,24 +233,16 @@ if (!singleInstance) {
           mainWindow.focus();
         }
       },
-      onOpenSettings: () => {
-        if (!mainWindow || mainWindow.isDestroyed()) {
-          createMainWindow();
-        }
-        mainWindow!.show();
-        mainWindow!.focus();
-        void connectAndOpenIfReady(true);
-      },
-      onRestartLocalServer: () => {
-        void (async () => {
-          await backendManager?.stop();
-          await connectAndOpenIfReady(false);
-        })();
-      },
+      onOpenSettings: openSettingsWindow,
+      onRestartLocalServer: restartLocalServer,
       onQuit: () => app.quit(),
     });
+    await refreshTrayMenuAndNotifyWindow();
 
     ipcMain.handle('desktop:get-state', () => buildStateSnapshot());
+    ipcMain.handle('desktop:set-locale', async (_event, nextLocale: DesktopLocalePreference) =>
+      updateLocalePreference(nextLocale),
+    );
     ipcMain.handle(
       'desktop:save-config',
       async (_event, payload: { mode: 'local' | 'remote'; serverUrl: string }) => {
@@ -230,7 +266,7 @@ if (!singleInstance) {
         proxyServer?.setTargetServerUrl(next.serverUrl);
         await backendManager?.stop();
         const status = await backendManager!.ensureRunning(next, shellEnv);
-        await refreshTrayAndNotifyWindow();
+        await refreshTrayMenuAndNotifyWindow();
         if (status.state === 'connected' && mainWindow && !mainWindow.isDestroyed()) {
           loadAppUrl(mainWindow);
         }
@@ -240,7 +276,7 @@ if (!singleInstance) {
     ipcMain.handle('desktop:retry-connect', async () => {
       const latest = loadDesktopConfig();
       const status = await backendManager!.ensureRunning(latest, shellEnv);
-      await refreshTrayAndNotifyWindow();
+      await refreshTrayMenuAndNotifyWindow();
       if (status.state === 'connected' && mainWindow && !mainWindow.isDestroyed()) {
         loadAppUrl(mainWindow);
       }

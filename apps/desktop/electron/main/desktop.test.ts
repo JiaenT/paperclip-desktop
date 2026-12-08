@@ -5,7 +5,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket, { WebSocketServer } from 'ws';
+import { desktopEn, desktopZhCN } from '../../../../ui/src/i18n/desktop-locales.js';
 import { resolvePaperclipSpawnArgs } from './backend-manager.js';
+import {
+  normalizeDesktopLocalePreference,
+  resolveDesktopLocale,
+} from './config.js';
 import { startDesktopUiProxyServer, type DesktopUiProxyServer } from './proxy-server.js';
 import {
   captureLoginShellEnv,
@@ -75,6 +80,41 @@ describe('real Paperclip UI & verbatim Liquid Glass integrity', () => {
     expect(
       resolvePaperclipSpawnArgs({ PAPERCLIP_CONFIG: path.join(tempHome, 'missing.json') }),
     ).toEqual(['onboard', '--yes', '--no-install-service', '--run']);
+  });
+
+  it('maintains 100% key and placeholder parity for bilingual UI dictionaries and keeps Agent in English', () => {
+    const flatten = (node: Record<string, unknown>, prefix = ''): Record<string, string> => {
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(node)) {
+        const key = prefix ? `${prefix}.${k}` : k;
+        if (typeof v === 'string') {
+          out[key] = v;
+        } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+          Object.assign(out, flatten(v as Record<string, unknown>, key));
+        }
+      }
+      return out;
+    };
+    const placeholders = (text: string) =>
+      Array.from(text.matchAll(/{{\s*([A-Za-z0-9_.-]+)\s*}}/g), (m) => m[1]).sort();
+
+    const enFlat = flatten(desktopEn as unknown as Record<string, unknown>);
+    const zhFlat = flatten(desktopZhCN as unknown as Record<string, unknown>);
+    expect(Object.keys(zhFlat).sort()).toEqual(Object.keys(enFlat).sort());
+
+    for (const [key, enVal] of Object.entries(enFlat)) {
+      const zhVal = zhFlat[key];
+      expect(zhVal.trim().length, key).toBeGreaterThan(0);
+      expect(placeholders(zhVal), key).toEqual(placeholders(enVal));
+      expect(zhVal, `${key} should keep Agent in English`).not.toContain('智能体');
+    }
+
+    expect(normalizeDesktopLocalePreference('zh-CN')).toBe('zh-CN');
+    expect(normalizeDesktopLocalePreference('invalid')).toBe('system');
+    expect(resolveDesktopLocale('system', 'zh-Hans-CN')).toBe('zh-CN');
+    expect(resolveDesktopLocale('system', 'en-US')).toBe('en');
+    expect(resolveDesktopLocale('en', 'zh-CN')).toBe('en');
+    expect(resolveDesktopLocale('zh-CN', 'en-US')).toBe('zh-CN');
   });
 });
 

@@ -27,6 +27,7 @@ import { ProjectsToolbar, type ProjectSortField, type ProjectSortDir } from "@/c
 import { Hexagon } from "lucide-react";
 import { Lock } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { useTranslation } from "@/i18n";
 import { companyProjectsQuery } from "@/lib/company-projects-query";
 
 function compareProjectNames(left: Project, right: Project) {
@@ -71,6 +72,7 @@ function sortProjects(projects: Project[], sortField: ProjectSortField, sortDir:
 }
 
 export function Projects() {
+  const { t } = useTranslation("desktop");
   const { selectedCompanyId } = useCompany();
   const workspace = useCoordinatorWorkspaceEnabled();
   const pins = usePinnedNavigation(workspace.enabled && workspace.loaded ? workspace.userId : null);
@@ -81,8 +83,8 @@ export function Projects() {
   const [sortDir, setSortDir] = useState<ProjectSortDir>("asc");
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Projects" }]);
-  }, [setBreadcrumbs]);
+    setBreadcrumbs([{ label: t("pages.projects") }]);
+  }, [setBreadcrumbs, t]);
 
   const projectsQuery = useQuery({
     ...companyProjectsQuery(selectedCompanyId!),
@@ -123,7 +125,7 @@ export function Projects() {
   }, [membershipsQuery.data, sortedProjects]);
 
   if (!selectedCompanyId) {
-    return <EmptyState icon={Hexagon} message="Select an organization to view projects." />;
+    return <EmptyState icon={Hexagon} message={t("pages.selectOrgProjects")} />;
   }
 
   // Keep a loaded list on screen through a failed refetch; only a real
@@ -154,8 +156,8 @@ export function Projects() {
         <EmptyState
           icon={Hexagon}
           graphic={<ArtifactEmptyGraphic stack />}
-          message="No projects yet."
-          action="Create project"
+          message={t("pages.noProjects")}
+          action={t("pages.newProject")}
           hideActionIcon
           onAction={openNewProject}
         />

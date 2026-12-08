@@ -151,7 +151,7 @@ function TabsTrigger({
             <span
               data-glass-highlight
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-full bg-background shadow-xs dark:bg-white/15 [[data-glass-moving]_&]:opacity-0"
+              className="pointer-events-none absolute inset-0 rounded-full bg-white shadow-xs dark:bg-white/18 [[data-glass-moving]_&]:opacity-0"
             />
           ) : null}
           <span className="relative z-20 inline-flex items-center justify-center gap-1.5 [[data-glass-traveling]_&]:text-foreground/75">

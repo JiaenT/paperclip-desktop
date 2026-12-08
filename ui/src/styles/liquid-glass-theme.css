@@ -1,76 +1,203 @@
 /*
- * Liquid Glass macOS Desktop Layer
- * Preserves 100% of upstream Paperclip tokens, layouts, routes, and contrast
- * while upgrading app chrome, cards, popovers, dialogs, and controls with
- * frosted specular glass optics and synchronized light/dark ambient depth.
+ * Apple macOS 26 Crisp Floating Liquid Glass Theme (Direction A)
+ * - Calm translucent workspace shell + floating glass sidebar island
+ * - Unified soft rounded geometry across buttons, tabs, cards, inputs, and overlays
+ * - Full CJK typography (PingFang SC / Hiragino Sans GB / Noto Sans CJK SC)
+ * - Dense code, terminal, and markdown editors stay razor-sharp without backdrop blur
  */
 
 :root {
   color-scheme: light;
-  scrollbar-color: oklch(0.7 0 0 / 45%) transparent;
+  scrollbar-color: oklch(0.68 0.01 250 / 45%) transparent;
 
-  --lg-backdrop: radial-gradient(120% 90% at 12% 0%, oklch(0.96 0.025 238 / 85%) 0%, transparent 55%),
-    radial-gradient(95% 80% at 92% 8%, oklch(0.95 0.022 288 / 75%) 0%, transparent 52%),
-    linear-gradient(180deg, oklch(0.985 0.004 240) 0%, oklch(0.965 0.008 245) 100%);
-  --lg-surface-bg: color-mix(in oklab, var(--card) 74%, transparent);
-  --lg-elevated-bg: color-mix(in oklab, var(--popover) 78%, transparent);
-  --lg-sidebar-bg: color-mix(in oklab, var(--sidebar) 68%, transparent);
-  --lg-header-bg: color-mix(in oklab, var(--background) 66%, transparent);
-  --lg-surface-border: color-mix(in oklab, oklch(1 0 0 / 72%) 55%, var(--border));
-  --lg-surface-highlight: oklch(1 0 0 / 78%);
-  --lg-surface-shadow: 0 10px 30px -14px oklch(0.2 0.02 250 / 16%), 0 2px 8px -2px oklch(0.2 0.02 250 / 8%);
-  --lg-elevated-shadow: 0 20px 50px -16px oklch(0.18 0.03 250 / 24%), 0 4px 14px -4px oklch(0.18 0.03 250 / 10%);
+  --font-sans: "SF Pro Text", "SF Pro Display", "InterVariable", "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius: 0.75rem;
+  --design-page-control-radius: 9999px;
+
+  --background: oklch(0.975 0.006 248);
+  --background-alt: oklch(0.955 0.01 248);
+  --card: oklch(1 0 0 / 76%);
+  --popover: oklch(1 0 0 / 84%);
+  --secondary: oklch(0.95 0.008 248 / 78%);
+  --muted: oklch(0.945 0.008 248 / 72%);
+  --muted-highlight: oklch(1 0 0 / 84%);
+  --sidebar: oklch(0.99 0.005 248 / 66%);
+  --primary-sidebar-background: transparent;
+  --sidebar-accent: oklch(1 0 0 / 78%);
+  --sidebar-border: oklch(0.2 0.02 250 / 9%);
+  --border: oklch(0.2 0.02 250 / 10%);
+  --input: oklch(0.2 0.02 250 / 12%);
+
+  --lg-backdrop: radial-gradient(110% 85% at 10% 0%, oklch(0.955 0.032 232 / 90%) 0%, transparent 56%),
+    radial-gradient(95% 80% at 92% 6%, oklch(0.948 0.028 282 / 80%) 0%, transparent 54%),
+    radial-gradient(80% 70% at 50% 100%, oklch(0.96 0.018 205 / 60%) 0%, transparent 60%),
+    linear-gradient(180deg, oklch(0.985 0.004 245) 0%, oklch(0.962 0.008 248) 100%);
+  --lg-surface-bg: oklch(1 0 0 / 74%);
+  --lg-elevated-bg: oklch(1 0 0 / 82%);
+  --lg-sidebar-bg: oklch(0.995 0.004 248 / 68%);
+  --lg-header-bg: oklch(0.985 0.006 248 / 66%);
+  --lg-input-bg: oklch(1 0 0 / 68%);
+  --lg-nav-active-bg: oklch(1 0 0 / 88%);
+  --lg-nav-hover-bg: oklch(1 0 0 / 56%);
+  --lg-surface-border: color-mix(in oklab, oklch(1 0 0 / 85%) 62%, oklch(0.2 0.02 250 / 16%));
+  --lg-surface-highlight: oklch(1 0 0 / 92%);
+  --lg-surface-shadow: 0 12px 32px -14px oklch(0.18 0.03 250 / 14%), 0 2px 8px -2px oklch(0.18 0.03 250 / 7%);
+  --lg-island-shadow: 0 22px 54px -18px oklch(0.18 0.03 250 / 20%), 0 4px 16px -4px oklch(0.18 0.03 250 / 9%);
+  --lg-elevated-shadow: 0 26px 64px -18px oklch(0.16 0.03 250 / 26%), 0 6px 20px -4px oklch(0.16 0.03 250 / 12%);
 }
 
 :root.dark,
 [data-theme="dark"] {
   color-scheme: dark;
-  scrollbar-color: oklch(0.55 0 0 / 45%) transparent;
+  scrollbar-color: oklch(0.6 0 0 / 45%) transparent;
 
-  --lg-backdrop: radial-gradient(110% 85% at 10% 0%, oklch(0.27 0.045 252 / 55%) 0%, transparent 58%),
-    radial-gradient(90% 75% at 92% 6%, oklch(0.24 0.04 295 / 45%) 0%, transparent 52%),
-    linear-gradient(180deg, oklch(0.165 0.006 250) 0%, oklch(0.14 0.008 250) 100%);
-  --lg-surface-bg: color-mix(in oklab, var(--card) 68%, transparent);
-  --lg-elevated-bg: color-mix(in oklab, var(--popover) 74%, transparent);
-  --lg-sidebar-bg: color-mix(in oklab, var(--sidebar) 62%, transparent);
-  --lg-header-bg: color-mix(in oklab, var(--background) 58%, transparent);
-  --lg-surface-border: color-mix(in oklab, oklch(1 0 0 / 18%) 60%, var(--border));
-  --lg-surface-highlight: oklch(1 0 0 / 14%);
-  --lg-surface-shadow: 0 14px 36px -16px oklch(0 0 0 / 52%), 0 2px 10px -2px oklch(0 0 0 / 32%);
-  --lg-elevated-shadow: 0 26px 64px -18px oklch(0 0 0 / 68%), 0 6px 18px -4px oklch(0 0 0 / 42%);
+  --background: oklch(0.16 0.008 255);
+  --background-alt: oklch(0.135 0.008 255);
+  --card: oklch(0.225 0.01 255 / 66%);
+  --popover: oklch(0.205 0.012 255 / 80%);
+  --secondary: oklch(0.27 0.01 255 / 68%);
+  --muted: oklch(0.26 0.01 255 / 62%);
+  --muted-highlight: oklch(1 0 0 / 14%);
+  --sidebar: oklch(0.195 0.01 255 / 60%);
+  --primary-sidebar-background: transparent;
+  --sidebar-accent: oklch(1 0 0 / 13%);
+  --sidebar-border: oklch(1 0 0 / 11%);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+
+  --lg-backdrop: radial-gradient(115% 85% at 10% 0%, oklch(0.28 0.055 248 / 58%) 0%, transparent 56%),
+    radial-gradient(95% 80% at 92% 6%, oklch(0.25 0.048 292 / 48%) 0%, transparent 52%),
+    radial-gradient(80% 70% at 50% 100%, oklch(0.22 0.032 215 / 38%) 0%, transparent 58%),
+    linear-gradient(180deg, oklch(0.155 0.008 255) 0%, oklch(0.13 0.009 255) 100%);
+  --lg-surface-bg: oklch(0.22 0.01 255 / 66%);
+  --lg-elevated-bg: oklch(0.205 0.012 255 / 80%);
+  --lg-sidebar-bg: oklch(0.195 0.01 255 / 60%);
+  --lg-header-bg: oklch(0.18 0.01 255 / 62%);
+  --lg-input-bg: oklch(1 0 0 / 7%);
+  --lg-nav-active-bg: oklch(1 0 0 / 14%);
+  --lg-nav-hover-bg: oklch(1 0 0 / 8%);
+  --lg-surface-border: color-mix(in oklab, oklch(1 0 0 / 22%) 64%, var(--border));
+  --lg-surface-highlight: oklch(1 0 0 / 16%);
+  --lg-surface-shadow: 0 16px 38px -16px oklch(0 0 0 / 52%), 0 2px 10px -2px oklch(0 0 0 / 32%);
+  --lg-island-shadow: 0 24px 60px -18px oklch(0 0 0 / 64%), 0 6px 18px -4px oklch(0 0 0 / 42%);
+  --lg-elevated-shadow: 0 28px 68px -18px oklch(0 0 0 / 72%), 0 8px 24px -6px oklch(0 0 0 / 48%);
 }
 
 body {
+  font-family: var(--font-sans);
   background: var(--lg-backdrop);
   background-attachment: fixed;
 }
 
 .paperclip-app-shell {
-  background: var(--lg-backdrop);
+  background: var(--lg-backdrop) !important;
 }
 
-/* Primary & contextual sidebars + header bar get frosted glass depth */
-.sidebar-shell-panel {
-  background: var(--lg-sidebar-bg);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  border-right: 1px solid var(--lg-surface-border);
-  box-shadow: inset -1px 0 0 var(--lg-surface-highlight);
+#main-content {
+  background: transparent;
 }
 
+/* Primary macOS 26 Floating Glass Sidebar Island on desktop */
+@media (width >= 48rem) {
+  .sidebar-shell:not([style*="width: 0px"]) .sidebar-shell-panel {
+    top: 10px;
+    bottom: 10px;
+    left: 10px;
+    width: calc(100% - 10px) !important;
+    border-radius: 22px;
+    overflow: hidden;
+    background: var(--lg-sidebar-bg);
+    backdrop-filter: blur(30px) saturate(185%);
+    -webkit-backdrop-filter: blur(30px) saturate(185%);
+    border: 1px solid var(--lg-surface-border);
+    box-shadow: inset 0 1px 0 var(--lg-surface-highlight), var(--lg-island-shadow);
+  }
+
+  .app-main-row > [data-secondary-sidebar],
+  .app-content-row > [data-secondary-sidebar],
+  .app-content-row .properties-panel-docked {
+    background: var(--lg-surface-bg) !important;
+    backdrop-filter: blur(26px) saturate(175%);
+    -webkit-backdrop-filter: blur(26px) saturate(175%);
+    border: 1px solid var(--lg-surface-border) !important;
+    border-radius: 20px;
+    margin: 10px 10px 10px 6px;
+    height: calc(100% - 20px) !important;
+    box-shadow: inset 0 1px 0 var(--lg-surface-highlight), var(--lg-surface-shadow);
+  }
+}
+
+@media (width < 48rem) {
+  .sidebar-shell-panel {
+    background: var(--lg-sidebar-bg);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+  }
+}
+
+.sidebar-shell-panel .primary-sidebar-surface,
+.sidebar-shell-panel .design-sidebar,
+.sidebar-shell-panel aside {
+  background: transparent !important;
+  border-right: 0 !important;
+  border-inline-end: 0 !important;
+}
+
+.sidebar-shell-panel [data-sidebar-account] {
+  background: transparent !important;
+  border-top: 1px solid var(--border);
+}
+
+/* Floating capsule pills inside sidebar navigation */
+.sidebar-shell-panel nav a[data-discover],
+.sidebar-shell-panel nav a:has([data-slot="sidebar-nav-icon"]),
+.sidebar-shell-panel nav button[data-slot="icon-button"],
+.sidebar-shell-panel .design-sidebar-item {
+  border-radius: 9999px;
+  transition: background-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+}
+
+.sidebar-shell-panel nav a[aria-current="page"],
+.sidebar-shell-panel nav a.bg-sidebar-accent,
+.sidebar-shell-panel .design-sidebar-item[aria-current="page"] {
+  background: var(--lg-nav-active-bg) !important;
+  border: 1px solid var(--lg-surface-border);
+  box-shadow: inset 0 1px 0 var(--lg-surface-highlight), 0 4px 14px -5px oklch(0.15 0.02 250 / 18%);
+}
+
+.sidebar-shell-panel nav a[data-discover]:hover:not([aria-current="page"]),
+.sidebar-shell-panel nav a:has([data-slot="sidebar-nav-icon"]):hover:not([aria-current="page"]),
+.sidebar-shell-panel nav button[data-slot="icon-button"]:hover {
+  background: var(--lg-nav-hover-bg);
+}
+
+/* Floating Top Breadcrumb Header */
 .app-breadcrumb {
   background: var(--lg-header-bg);
-  backdrop-filter: blur(18px) saturate(155%);
-  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
 }
 
-/* Cards & floating surfaces inherit Liquid Glass translucency + specular rim */
-[data-slot="card"] {
-  background: var(--lg-surface-bg);
-  border-color: var(--lg-surface-border);
-  backdrop-filter: blur(18px) saturate(155%);
-  -webkit-backdrop-filter: blur(18px) saturate(155%);
+/* Unified Liquid Glass Cards, Metric Tiles, Popovers, Dialogs & Composer */
+[data-slot="card"],
+[data-slot="metric-card"] {
+  background: var(--lg-surface-bg) !important;
+  border: 1px solid var(--lg-surface-border);
+  border-radius: 18px;
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
   box-shadow: inset 0 1px 0 var(--lg-surface-highlight), var(--lg-surface-shadow);
+}
+
+[data-slot="metric-card"] {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+a:hover > [data-slot="metric-card"],
+[data-slot="metric-card"][data-interactive="true"]:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 var(--lg-surface-highlight), var(--lg-elevated-shadow);
 }
 
 [data-slot="dialog-content"],
@@ -79,22 +206,66 @@ body {
 [data-slot="dropdown-menu-content"],
 [data-slot="dropdown-menu-sub-content"],
 [data-slot="select-content"],
-[data-slot="sheet-content"] {
-  background: var(--lg-elevated-bg);
-  border-color: var(--lg-surface-border);
-  backdrop-filter: blur(24px) saturate(175%);
-  -webkit-backdrop-filter: blur(24px) saturate(175%);
+[data-slot="sheet-content"],
+[data-slot="command"] {
+  background: var(--lg-elevated-bg) !important;
+  border-color: var(--lg-surface-border) !important;
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
   box-shadow: inset 0 1px 0 var(--lg-surface-highlight), var(--lg-elevated-shadow);
+}
+
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="select-content"],
+[data-slot="command"] {
+  border-radius: 20px;
+}
+
+.paperclip-task-chat-composer {
+  border-radius: 24px !important;
+  background: var(--lg-elevated-bg) !important;
+  border: 1px solid var(--lg-surface-border) !important;
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  box-shadow: inset 0 1px 0 var(--lg-surface-highlight), var(--lg-elevated-shadow) !important;
 }
 
 [data-slot="input"],
 [data-slot="textarea"],
 [data-slot="select-trigger"] {
-  backdrop-filter: blur(10px) saturate(135%);
-  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  background: var(--lg-input-bg);
+  border-color: var(--lg-surface-border);
+  border-radius: 12px;
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
 }
 
-/* Keep dense code, diff, markdown, and terminal surfaces crisp */
+/* Upgrade canonical segmented tab lists & filter bars to Liquid Glass lens rails */
+[data-canonical-tabs][data-glass-host].canonical-tab-list {
+  position: relative;
+  isolation: isolate;
+  border-radius: 9999px;
+  background: var(--muted);
+  border: 1px solid var(--lg-surface-border);
+  padding: 3px;
+  gap: 2px;
+}
+
+[data-canonical-tabs][data-glass-host] .canonical-tab {
+  border-radius: 9999px;
+  background: transparent !important;
+  z-index: 1;
+}
+
+[data-canonical-tabs][data-glass-host] .canonical-tab:is([data-state="active"], [aria-checked="true"], [data-state="on"]) {
+  color: var(--foreground);
+}
+
+/* Keep dense code, diff, markdown, and terminal surfaces razor-sharp */
 .xterm,
 .xterm *,
 .cm-editor,
@@ -105,9 +276,9 @@ canvas {
   -webkit-backdrop-filter: none;
 }
 
-/* Native macOS Electron window traffic-light clearance & window dragging */
+/* Native macOS Electron window traffic-light clearance & dragging */
 html.is-electron .sidebar-shell-panel {
-  padding-top: 28px;
+  padding-top: 34px;
 }
 
 html.is-electron .sidebar-shell-panel > :first-child {
@@ -119,7 +290,7 @@ html.is-electron .app-breadcrumb {
 }
 
 html.is-electron .paperclip-app-shell:has(.sidebar-shell[style*="width: 0px"]) .app-breadcrumb {
-  padding-left: 74px;
+  padding-left: 78px;
 }
 
 html.is-electron .app-breadcrumb button,
@@ -136,16 +307,21 @@ html.is-electron .app-breadcrumb [data-slot="button"] {
 @media (prefers-reduced-transparency: reduce) {
   .sidebar-shell-panel,
   .app-breadcrumb,
+  [data-secondary-sidebar],
+  .properties-panel-docked,
+  .paperclip-task-chat-composer,
   [data-slot="card"],
+  [data-slot="metric-card"],
   [data-slot="dialog-content"],
   [data-slot="alert-dialog-content"],
   [data-slot="popover-content"],
   [data-slot="dropdown-menu-content"],
   [data-slot="dropdown-menu-sub-content"],
   [data-slot="select-content"],
-  [data-slot="sheet-content"] {
+  [data-slot="sheet-content"],
+  [data-slot="command"] {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background: var(--card);
+    background: var(--card) !important;
   }
 }

@@ -23,6 +23,7 @@ import { applyLiveEventFreeQueryDefaults } from "./lib/live-reconcile";
 import { PrimaryAgentProvider } from "./context/PrimaryAgentProvider";
 import { ToastProvider, useToastActions, type ToastInput } from "./context/ToastContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { LanguageProvider } from "./context/LanguageContext";
 import { DesignSandboxProvider } from "./context/DesignSandboxContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { initPluginBridge } from "./plugins/bridge-init";
@@ -137,7 +138,8 @@ getOrCreatePaperclipReactRoot(window, rootElement).render(
         <SentryGate />
         <ProductAnalyticsGate />
         <ThemeProvider>
-          <BrowserRouter>
+          <LanguageProvider>
+            <BrowserRouter>
             <CompanyProvider>
               <ReplayWorkContentVisibility />
               <EditorAutocompleteProvider>
@@ -166,6 +168,7 @@ getOrCreatePaperclipReactRoot(window, rootElement).render(
               </EditorAutocompleteProvider>
             </CompanyProvider>
           </BrowserRouter>
+          </LanguageProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </AppErrorBoundary>
