@@ -1,0 +1,36 @@
+{
+  "appId": "dev.opc.studio",
+  "productName": "OPC Studio",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "dist-electron/**/*.cjs",
+    "package.json",
+    "!node_modules/**/*"
+  ],
+  "protocols": [
+    {
+      "name": "OPC Studio",
+      "schemes": ["opc"]
+    }
+  ],
+  "mac": {
+    "identity": null,
+    "category": "public.app-category.developer-tools",
+    "target": [
+      {
+        "target": "dmg",
+        "arch": ["arm64"]
+      }
+    ]
+  },
+  "dmg": {
+    "title": "OPC Studio",
+    "contents": [
+      { "x": 140, "y": 210 },
+      { "x": 410, "y": 210, "type": "link", "path": "/Applications" }
+    ]
+  }
+}

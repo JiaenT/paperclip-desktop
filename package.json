@@ -1,36 +1,32 @@
 {
-  "name": "paperclip-desktop",
+  "name": "opc-studio",
   "version": "0.1.0",
-  "description": "Paperclip AI 的 macOS 桌面应用",
-  "main": "dist-electron/main/index.js",
+  "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "tsx scripts/dev.ts",
-    "build": "pnpm typecheck && pnpm build:renderer && pnpm build:electron",
-    "build:renderer": "vite build",
-    "build:electron": "tsx scripts/build-electron.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "dist:mac:unsigned": "electron-builder --mac --arm64 --x64 --config.mac.identity=null"
+  "description": "OPC Studio — Route 2 Supabase Cloud Control Plane + Mac Local Execution Node for Codex & Antigravity + Liquid Glass Desktop",
+  "packageManager": "pnpm@10.28.1",
+  "engines": {
+    "node": ">=22.0.0"
   },
-  "dependencies": {
-    "electron-log": "^5.2.4",
-    "tree-kill": "^1.2.2"
+  "scripts": {
+    "dev": "pnpm --filter @opc/shared build && pnpm --filter @opc/local-node build && pnpm --filter @opc/control-plane build && pnpm --filter @opc/desktop dev",
+    "dev:control-plane": "pnpm --filter @opc/shared build && pnpm --filter @opc/control-plane dev",
+    "dev:desktop": "pnpm --filter @opc/shared build && pnpm --filter @opc/local-node build && pnpm --filter @opc/desktop dev",
+    "build": "pnpm --filter @opc/shared build && pnpm --filter @opc/local-node build && pnpm --filter @opc/control-plane build && pnpm --filter @opc/desktop build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "dist:mac:local": "pnpm build && pnpm --filter @opc/desktop dist:mac:unsigned"
   },
   "devDependencies": {
-    "@types/node": "^22.10.2",
-    "@types/react": "^19.0.6",
-    "@types/react-dom": "^19.0.3",
-    "@vitejs/plugin-react": "^4.3.4",
-    "esbuild": "^0.24.2",
-    "electron": "^33.3.1",
-    "electron-builder": "^25.1.8",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "@types/node": "^22.15.0",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2",
-    "vite": "^6.0.6",
-    "vitest": "^2.1.8"
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
   },
-  "packageManager": "pnpm@10.28.1+sha512.7d7dbbca9e99447b7c3bf7a73286afaaf6be99251eb9498baefa7d406892f67b879adb3a1d7e687fc4ccc1a388c7175fbaae567a26ab44d1067b54fcb0d6a316"
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild"
+    ]
+  }
 }
