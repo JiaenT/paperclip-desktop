@@ -65,6 +65,9 @@ import { pasteNormalizationPlugin } from "../lib/paste-normalization";
 import { cn } from "../lib/utils";
 import { ANALYTICS_MASK_CLASS } from "@/lib/analytics/privacy";
 import { useEditorAutocomplete, type SlashCommandOption } from "../context/EditorAutocompleteContext";
+import { useOptionalLanguage } from "@/context/LanguageContext";
+import { i18n } from "@/i18n";
+import { translateUiChromeText } from "@/i18n/ui-chrome-zh-cn";
 
 /* ---- Mention types ---- */
 
@@ -777,6 +780,16 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
   submitKey = "mod-enter",
   readOnly = false,
 }: MarkdownEditorProps, forwardedRef) {
+  const languageCtx = useOptionalLanguage();
+  const activeLocale = languageCtx?.locale ?? (i18n.language === "zh-CN" ? "zh-CN" : "en");
+  const displayPlaceholder = useMemo(
+    () => (activeLocale === "zh-CN" && placeholder ? (translateUiChromeText(placeholder) ?? placeholder) : placeholder),
+    [activeLocale, placeholder],
+  );
+  const displayAriaLabel = useMemo(
+    () => (activeLocale === "zh-CN" && ariaLabel ? (translateUiChromeText(ariaLabel) ?? ariaLabel) : ariaLabel),
+    [activeLocale, ariaLabel],
+  );
   const editorValue = useMemo(() => prepareMarkdownForEditor(value), [value]);
   function isSubmitShortcut(event: KeyboardEvent<HTMLElement>): boolean {
     return !readOnly
@@ -944,7 +957,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
       const activeElement = document.activeElement;
       // A focused editor is the user's, not ours to second-guess.
       if (activeElement === editable || editable.contains(activeElement)) return false;
-      return isRichEditorDomEmpty(editable, editorValue, placeholder);
+      return isRichEditorDomEmpty(editable, editorValue, displayPlaceholder);
     };
 
     // Two phases. Mounting (and especially remounting after "Retry rich
@@ -985,7 +998,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
       window.clearTimeout(confirmTimeoutId);
       observer.disconnect();
     };
-  }, [editorValue, placeholder, richEditorError]);
+  }, [editorValue, displayPlaceholder, richEditorError]);
 
   const hasImageUpload = Boolean(imageUploadHandler);
 
@@ -1401,9 +1414,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
         </div>
         <textarea
           ref={fallbackTextareaRef}
-          aria-label={ariaLabel}
+          aria-label={displayAriaLabel}
           value={value}
-          placeholder={placeholder}
+          placeholder={displayPlaceholder}
           readOnly={readOnly}
           onChange={(event) => {
             if (readOnly) return;
@@ -1576,8 +1589,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
         <MDXEditor
           ref={setEditorRef}
           translation={(key, fallback, interpolations = {}) =>
-            key === "contentArea.editableMarkdown" && ariaLabel
-              ? ariaLabel
+            key === "contentArea.editableMarkdown" && displayAriaLabel
+              ? displayAriaLabel
               : Object.entries(interpolations).reduce(
                   (text, [name, value]) => text.replaceAll(`{{${name}}}`, String(value)),
                   fallback,
@@ -1586,7 +1599,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorRef, MarkdownEditorProps>
           markdown={editorValue}
           iconComponentFor={editorIconFor}
           suppressHtmlProcessing
-          placeholder={placeholder}
+          placeholder={displayPlaceholder}
           readOnly={readOnly}
           onChange={(rawNext, initialMarkdownNormalize) => {
             if (readOnly) return;

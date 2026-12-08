@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -16,6 +17,10 @@ import {
   type LocalePreference,
   type ResolvedLocale,
 } from "@/i18n";
+import {
+  installDomAutoTranslator,
+  type DomAutoTranslatorController,
+} from "@/i18n/dom-translator";
 
 interface LanguageContextValue {
   preference: LocalePreference;
@@ -37,6 +42,24 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<ResolvedLocale>(() =>
     resolveLocalePreference(getStoredLocalePreference()),
   );
+  const translatorRef = useRef<DomAutoTranslatorController | null>(null);
+  const localeRef = useRef<ResolvedLocale>(locale);
+  localeRef.current = locale;
+
+  useEffect(() => {
+    if (typeof document === "undefined" || !document.body) return;
+    const translator = installDomAutoTranslator(document.body);
+    translatorRef.current = translator;
+    translator.setLocale(localeRef.current);
+    return () => {
+      translator.dispose();
+      translatorRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    translatorRef.current?.setLocale(locale);
+  }, [locale]);
 
   const setPreference = useCallback((nextPref: LocalePreference) => {
     setPreferenceState(nextPref);
@@ -109,4 +132,8 @@ export function useLanguage() {
     throw new Error("useLanguage must be used within LanguageProvider");
   }
   return ctx;
+}
+
+export function useOptionalLanguage() {
+  return useContext(LanguageContext);
 }
