@@ -1,42 +1,59 @@
 import { Menu, Tray, nativeImage } from 'electron';
-import type { LocalNodeStatusSnapshot } from '@opc/local-node';
+import type { BackendStatus } from './backend-manager.js';
 
 export interface TrayController {
-  update(status: LocalNodeStatusSnapshot): void;
+  update(opts: {
+    status: BackendStatus;
+    agyPath: string | null;
+    codexPath: string | null;
+  }): void;
   destroy(): void;
 }
 
-// 16x16 minimal monochrome template dot PNG (base64) for macOS menu bar fallback.
 const TEMPLATE_ICON_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWUlEQVR4nGNgGAWjgP6ASUlJ/P///wyk4L9//54D6Q4MDAyMDIwM/P//P4H6////Z2RgYPhPLAZyGf///38GRRNYGMhiwP///zMwMjAwMDCQov7//79oJgMAJSMf3k1wW9cAAAAASUVORK5CYII=';
 
 export function createAppTray(handlers: {
   onShowWindow: () => void;
-  onReconnectNode: () => void;
+  onOpenSettings: () => void;
+  onRestartLocalServer: () => void;
   onQuit: () => void;
 }): TrayController {
   const icon = nativeImage.createFromDataURL(TEMPLATE_ICON_DATA_URL);
   icon.setTemplateImage(true);
 
   const tray = new Tray(icon);
-  tray.setToolTip('OPC Studio — Local Mac Execution Node');
-  tray.setTitle(' OPC');
+  tray.setToolTip('Paperclip Desktop (Liquid Glass UI)');
+  tray.setTitle(' Paperclip');
 
-  const renderMenu = (status?: LocalNodeStatusSnapshot) => {
-    const connectedLabel = status?.connected ? 'Node: Online' : 'Node: Reconnecting…';
-    const activeRuns = status?.activeRunIds.length ?? 0;
-    const agyReady = status?.capabilities?.harnesses.antigravity.installed ? 'agy ✓' : 'agy ✗';
-    const codexReady = status?.capabilities?.harnesses.codex.installed ? 'codex ✓' : 'codex ✗';
+  const renderMenu = (opts?: {
+    status: BackendStatus;
+    agyPath: string | null;
+    codexPath: string | null;
+  }) => {
+    const statusText = opts
+      ? `${opts.status.state === 'connected' ? 'Connected' : opts.status.state} · ${
+          opts.status.mode === 'remote' ? 'Cloud' : 'Local'
+        }`
+      : 'Starting…';
+    const toolsText = opts
+      ? `Tools: agy ${opts.agyPath ? '✓' : '✗'} · codex ${opts.codexPath ? '✓' : '✗'}`
+      : 'Scanning tools…';
 
     const menu = Menu.buildFromTemplate([
-      { label: 'Open OPC Studio', click: handlers.onShowWindow },
+      { label: 'Open Paperclip Desktop', click: handlers.onShowWindow },
       { type: 'separator' },
-      { label: `${connectedLabel} (${activeRuns} active)`, enabled: false },
-      { label: `Harnesses: ${agyReady} · ${codexReady}`, enabled: false },
+      { label: statusText, enabled: false },
+      { label: toolsText, enabled: false },
       { type: 'separator' },
-      { label: 'Reconnect Mac Node', click: handlers.onReconnectNode },
+      { label: 'Server Settings / Connect Supabase Cloud…', click: handlers.onOpenSettings },
+      {
+        label: 'Restart Local Server',
+        enabled: opts?.status.mode === 'local',
+        click: handlers.onRestartLocalServer,
+      },
       { type: 'separator' },
-      { label: 'Quit OPC Studio', click: handlers.onQuit },
+      { label: 'Quit Paperclip Desktop', click: handlers.onQuit },
     ]);
     tray.setContextMenu(menu);
   };
@@ -45,10 +62,8 @@ export function createAppTray(handlers: {
   renderMenu();
 
   return {
-    update(status) {
-      const activeRuns = status.activeRunIds.length;
-      tray.setTitle(activeRuns > 0 ? ` OPC (${activeRuns})` : ' OPC');
-      renderMenu(status);
+    update(opts) {
+      renderMenu(opts);
     },
     destroy() {
       tray.destroy();

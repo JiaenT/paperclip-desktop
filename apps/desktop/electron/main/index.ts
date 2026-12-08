@@ -1,30 +1,47 @@
-import { createControlPlaneServer, type ControlPlaneServer } from '@opc/control-plane';
-import { LocalNodeDaemon, captureLoginShellEnv } from '@opc/local-node';
-import { BrowserWindow, app, dialog, nativeTheme, shell } from 'electron';
-import log from 'electron-log/main.js';
+import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { BrowserWindow, app, ipcMain, nativeTheme, shell } from 'electron';
+import log from 'electron-log/main.js';
+import { PaperclipBackendManager } from './backend-manager.js';
 import {
-  DEFAULT_LOCAL_CONTROL_PLANE_URL,
   loadDesktopConfig,
-  readDesktopAuthToken,
-  toControlPlaneWsUrl,
-  writeDesktopAuthToken,
-  type DesktopMode,
+  resolveDesktopHomeDir,
+  saveDesktopConfig,
 } from './config.js';
-import { registerIpcHandlers } from './ipc.js';
+import { startDesktopUiProxyServer, type DesktopUiProxyServer } from './proxy-server.js';
+import {
+  captureLoginShellEnv,
+  detectCodexAndAntigravity,
+  findNode24PlusBinary,
+  findPaperclipCliBinary,
+} from './shell-env.js';
 import { createAppTray, type TrayController } from './tray.js';
 
 let mainWindow: BrowserWindow | null = null;
 let tray: TrayController | null = null;
-let embeddedServer: ControlPlaneServer | null = null;
-let nodeDaemon: LocalNodeDaemon | null = null;
+let proxyServer: DesktopUiProxyServer | null = null;
+let backendManager: PaperclipBackendManager | null = null;
+let shellEnv: NodeJS.ProcessEnv = process.env;
 let isQuitting = false;
-let pendingDeepLinkUrl: string | null = null;
 
-function isSafeExternalNavigation(targetUrl: string): boolean {
+function resolveUiDistDir(): string {
+  const staged = path.join(__dirname, '../../ui-dist');
+  if (existsSync(path.join(staged, 'index.html'))) return staged;
+  const workspaceUiDist = path.resolve(__dirname, '../../../../ui/dist');
+  return workspaceUiDist;
+}
+
+function resolveConnectHtmlPath(): string {
+  const distCandidate = path.join(__dirname, 'connect.html');
+  if (existsSync(distCandidate)) return distCandidate;
+  return path.resolve(__dirname, '../../electron/connect.html');
+}
+
+function isExternalUrl(targetUrl: string): boolean {
   try {
     const parsed = new URL(targetUrl);
     if (parsed.protocol === 'file:') return false;
+    if (proxyServer && targetUrl.startsWith(proxyServer.url)) return false;
     const devUrl = process.env.VITE_DEV_SERVER_URL;
     if (devUrl && targetUrl.startsWith(devUrl)) return false;
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
@@ -33,83 +50,72 @@ function isSafeExternalNavigation(targetUrl: string): boolean {
   }
 }
 
-async function isHealthOk(baseUrl: string): Promise<boolean> {
-  try {
-    const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/health`, {
-      signal: AbortSignal.timeout(1_200),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
-async function ensureControlPlaneForMode(mode: DesktopMode, url: string): Promise<void> {
-  if (mode !== 'local-dev') return;
-  if (embeddedServer) return;
-  const target = url || DEFAULT_LOCAL_CONTROL_PLANE_URL;
-  if (await isHealthOk(target)) return;
-
-  const parsed = new URL(target);
-  const port = Number(parsed.port) || 3100;
-  const host = parsed.hostname || '127.0.0.1';
-  embeddedServer = createControlPlaneServer({
-    port,
-    host,
-    localDev: true,
-    databaseUrl: null,
-    supabaseUrl: null,
-  });
-  await embeddedServer.start();
-  log.info(`Embedded local-dev Control Plane started at ${target}`);
-}
-
-function parseOAuthCallbackToken(rawUrl: string): string | null {
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol !== 'opc:') return null;
-    const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
-    const token =
-      hashParams.get('access_token') ||
-      parsed.searchParams.get('access_token') ||
-      parsed.searchParams.get('token');
-    return token?.trim() || null;
-  } catch {
-    return null;
-  }
-}
-
-function handleDeepLink(rawUrl: string): void {
-  const token = parseOAuthCallbackToken(rawUrl);
-  if (!token) return;
-
+async function buildStateSnapshot() {
   const config = loadDesktopConfig();
-  writeDesktopAuthToken(config, token);
+  const [node24, paperclipCli, tools] = await Promise.all([
+    findNode24PlusBinary(shellEnv),
+    Promise.resolve(findPaperclipCliBinary(shellEnv)),
+    Promise.resolve(detectCodexAndAntigravity(shellEnv)),
+  ]);
+  return {
+    config,
+    backendStatus: backendManager!.getStatus(),
+    diagnostics: {
+      node24,
+      paperclipCli,
+      agyPath: tools.agyPath,
+      codexPath: tools.codexPath,
+    },
+  };
+}
 
-  if (nodeDaemon) {
-    void nodeDaemon.updateConnection({
-      controlPlaneWsUrl: toControlPlaneWsUrl(config.controlPlaneUrl, '/ws/node'),
-      authToken: token,
-      customPaths: config.customPaths,
-    });
-  }
-
+async function refreshTrayAndNotifyWindow(): Promise<void> {
+  const snapshot = await buildStateSnapshot();
+  tray?.update({
+    status: snapshot.backendStatus,
+    agyPath: snapshot.diagnostics.agyPath,
+    codexPath: snapshot.diagnostics.codexPath,
+  });
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('opc:auth-callback', { token });
-    if (!mainWindow.isVisible()) mainWindow.show();
-    mainWindow.focus();
+    mainWindow.webContents.send('desktop:status', snapshot);
   }
 }
 
-function createWindow(): BrowserWindow {
+function loadAppUrl(win: BrowserWindow): void {
+  const devUrl = process.env.VITE_DEV_SERVER_URL;
+  if (devUrl) {
+    void win.loadURL(devUrl);
+  } else if (proxyServer) {
+    void win.loadURL(proxyServer.url);
+  }
+}
+
+async function connectAndOpenIfReady(openSettingsOnly = false): Promise<void> {
+  if (!mainWindow || mainWindow.isDestroyed() || !backendManager) return;
+  if (openSettingsOnly) {
+    void mainWindow.loadFile(resolveConnectHtmlPath());
+    return;
+  }
+  const config = loadDesktopConfig();
+  proxyServer?.setTargetServerUrl(config.serverUrl);
+  const status = await backendManager.ensureRunning(config, shellEnv);
+  await refreshTrayAndNotifyWindow();
+  if (status.state === 'connected') {
+    loadAppUrl(mainWindow);
+  } else {
+    void mainWindow.loadFile(resolveConnectHtmlPath());
+  }
+}
+
+function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
-    width: 1320,
-    height: 860,
-    minWidth: 1080,
-    minHeight: 720,
+    width: 1360,
+    height: 880,
+    minWidth: 1120,
+    minHeight: 740,
     titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 16, y: 16 },
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0e14' : '#eef1f6',
+    trafficLightPosition: { x: 14, y: 14 },
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0f19' : '#eef2f8',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.cjs'),
@@ -119,19 +125,17 @@ function createWindow(): BrowserWindow {
     },
   });
 
-  win.once('ready-to-show', () => {
-    win.show();
-  });
+  win.once('ready-to-show', () => win.show());
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isSafeExternalNavigation(url)) {
+    if (isExternalUrl(url)) {
       void shell.openExternal(url);
     }
     return { action: 'deny' };
   });
 
   win.webContents.on('will-navigate', (event, url) => {
-    if (isSafeExternalNavigation(url)) {
+    if (isExternalUrl(url)) {
       event.preventDefault();
       void shell.openExternal(url);
     }
@@ -144,35 +148,18 @@ function createWindow(): BrowserWindow {
     }
   });
 
-  if (process.env.VITE_DEV_SERVER_URL) {
-    void win.loadURL(process.env.VITE_DEV_SERVER_URL);
-  } else {
-    void win.loadFile(path.join(__dirname, '../../dist/index.html'));
-  }
-
   mainWindow = win;
   return win;
 }
 
-const singleInstanceLock = app.requestSingleInstanceLock();
-if (!singleInstanceLock) {
+const singleInstance = app.requestSingleInstanceLock();
+if (!singleInstance) {
   app.quit();
 } else {
-  app.setName('OPC Studio');
-  app.setAsDefaultProtocolClient('opc');
+  app.setName('Paperclip Desktop');
+  app.setAsDefaultProtocolClient('paperclip');
 
-  app.on('open-url', (event, url) => {
-    event.preventDefault();
-    if (app.isReady()) {
-      handleDeepLink(url);
-    } else {
-      pendingDeepLinkUrl = url;
-    }
-  });
-
-  app.on('second-instance', (_event, argv) => {
-    const deepLinkArg = argv.find((arg) => arg.startsWith('opc://'));
-    if (deepLinkArg) handleDeepLink(deepLinkArg);
+  app.on('second-instance', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       if (!mainWindow.isVisible()) mainWindow.show();
       mainWindow.focus();
@@ -180,66 +167,106 @@ if (!singleInstanceLock) {
   });
 
   app.whenReady().then(async () => {
-    await captureLoginShellEnv();
+    shellEnv = await captureLoginShellEnv();
     const config = loadDesktopConfig();
-    nativeTheme.themeSource = config.theme;
+    backendManager = new PaperclipBackendManager(config);
 
-    await ensureControlPlaneForMode(config.mode, config.controlPlaneUrl);
-    const authToken = readDesktopAuthToken(config) ?? undefined;
-
-    nodeDaemon = new LocalNodeDaemon({
-      nodeId: config.nodeId,
-      controlPlaneWsUrl: toControlPlaneWsUrl(config.controlPlaneUrl, '/ws/node'),
-      authToken,
-      customPaths: config.customPaths,
-    });
+    if (!process.env.VITE_DEV_SERVER_URL) {
+      proxyServer = await startDesktopUiProxyServer({
+        uiDistDir: resolveUiDistDir(),
+        targetServerUrl: config.serverUrl,
+      });
+      log.info(`Desktop UI proxy listening on ${proxyServer.url} -> ${config.serverUrl}`);
+    }
 
     tray = createAppTray({
       onShowWindow: () => {
         if (!mainWindow || mainWindow.isDestroyed()) {
-          createWindow();
+          const win = createMainWindow();
+          void connectAndOpenIfReady(false).then(() => win.show());
         } else {
           mainWindow.show();
           mainWindow.focus();
         }
       },
-      onReconnectNode: () => nodeDaemon?.reconnectNow(),
-      onQuit: () => {
-        app.quit();
+      onOpenSettings: () => {
+        if (!mainWindow || mainWindow.isDestroyed()) {
+          createMainWindow();
+        }
+        mainWindow!.show();
+        mainWindow!.focus();
+        void connectAndOpenIfReady(true);
       },
+      onRestartLocalServer: () => {
+        void (async () => {
+          await backendManager?.stop();
+          await connectAndOpenIfReady(false);
+        })();
+      },
+      onQuit: () => app.quit(),
     });
 
-    nodeDaemon.on('status', (status) => {
-      tray?.update(status);
+    ipcMain.handle('desktop:get-state', () => buildStateSnapshot());
+    ipcMain.handle(
+      'desktop:save-config',
+      async (_event, payload: { mode: 'local' | 'remote'; serverUrl: string }) => {
+        const trimmedUrl = payload.serverUrl.trim().replace(/\/+$/, '');
+        let parsedServerUrl: URL;
+        try {
+          parsedServerUrl = new URL(trimmedUrl);
+        } catch {
+          throw new Error('Invalid Paperclip Server URL (expected http:// or https://)');
+        }
+        if (parsedServerUrl.protocol !== 'http:' && parsedServerUrl.protocol !== 'https:') {
+          throw new Error('Invalid Paperclip Server URL (expected http:// or https://)');
+        }
+        const current = loadDesktopConfig();
+        const next = {
+          ...current,
+          mode: payload.mode,
+          serverUrl: parsedServerUrl.origin,
+        };
+        saveDesktopConfig(next);
+        proxyServer?.setTargetServerUrl(next.serverUrl);
+        await backendManager?.stop();
+        const status = await backendManager!.ensureRunning(next, shellEnv);
+        await refreshTrayAndNotifyWindow();
+        if (status.state === 'connected' && mainWindow && !mainWindow.isDestroyed()) {
+          loadAppUrl(mainWindow);
+        }
+        return buildStateSnapshot();
+      },
+    );
+    ipcMain.handle('desktop:retry-connect', async () => {
+      const latest = loadDesktopConfig();
+      const status = await backendManager!.ensureRunning(latest, shellEnv);
+      await refreshTrayAndNotifyWindow();
+      if (status.state === 'connected' && mainWindow && !mainWindow.isDestroyed()) {
+        loadAppUrl(mainWindow);
+      }
+      return buildStateSnapshot();
+    });
+    ipcMain.handle('desktop:open-app', () => {
       if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('opc:node-status', status);
+        loadAppUrl(mainWindow);
       }
     });
-
-    nodeDaemon.on('chunk', (chunk) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('opc:run-chunk', chunk);
-      }
+    ipcMain.handle('desktop:open-config-dir', async () => {
+      const dir = resolveDesktopHomeDir();
+      mkdirSync(dir, { recursive: true });
+      await shell.openPath(dir);
+      return dir;
     });
 
-    registerIpcHandlers({
-      getWindow: () => mainWindow,
-      nodeDaemon,
-      ensureControlPlaneForMode,
-    });
-
-    await nodeDaemon.start();
-    createWindow();
-
-    if (pendingDeepLinkUrl) {
-      handleDeepLink(pendingDeepLinkUrl);
-      pendingDeepLinkUrl = null;
-    }
+    const win = createMainWindow();
+    void win.loadFile(resolveConnectHtmlPath());
+    await connectAndOpenIfReady(false);
   });
 
   app.on('activate', () => {
     if (!mainWindow || mainWindow.isDestroyed()) {
-      createWindow();
+      createMainWindow();
+      void connectAndOpenIfReady(false);
     } else {
       mainWindow.show();
       mainWindow.focus();
@@ -248,29 +275,11 @@ if (!singleInstanceLock) {
 
   app.on('before-quit', async (event) => {
     if (isQuitting) return;
-
-    const activeCount = nodeDaemon?.getStatus().activeRunIds.length ?? 0;
-    if (activeCount > 0 && mainWindow && !mainWindow.isDestroyed()) {
-      const choice = dialog.showMessageBoxSync(mainWindow, {
-        type: 'warning',
-        buttons: ['Cancel', 'Stop Active Runs & Quit'],
-        defaultId: 0,
-        cancelId: 0,
-        title: 'Active Agent Runs in Progress',
-        message: `${activeCount} local agent run(s) are currently executing.`,
-        detail: 'Quitting OPC Studio will terminate running Codex/Antigravity processes.',
-      });
-      if (choice === 0) {
-        event.preventDefault();
-        return;
-      }
-    }
-
     isQuitting = true;
     event.preventDefault();
     try {
-      await nodeDaemon?.stop();
-      await embeddedServer?.stop();
+      await backendManager?.stop();
+      await proxyServer?.stop();
       tray?.destroy();
     } finally {
       app.exit(0);

@@ -1,69 +1,38 @@
-# OPC Studio
+# Paperclip Desktop (`dev.opc.paperclip`)
 
-macOS Desktop AI Agent Orchestrator built on the **Route 2 Hybrid Architecture**:
-- **Cloud Control Plane (`apps/control-plane`)** backed by **Supabase** (PostgreSQL + RLS + S3-compatible Storage + Auth JWKS).
-- **Mac Local Execution Node (`packages/local-node`)** running inside the Mac desktop shell with login-shell `PATH` injection, isolated Git worktrees, local NDJSON log buffering, and native harness drivers strictly scoped to **Codex** (`codex exec --json`) and **Antigravity** (`agy --print --output-format stream-json`).
-- **Desktop App (`apps/desktop`)** built with Electron + React 19 + Tailwind CSS v4 + **Liquid Glass UI** (`https://liquidglass.onemorethink.dev/docs`), supporting local unsigned `arm64.dmg` builds out of the box.
+Native macOS desktop shell wrapping the **authentic upstream Paperclip UI** (`paperclipai/paperclip@v2026.1207.0` — 100% preserved pages, routes, sidebar, dialogs, and functionality), upgraded with the **Liquid Glass** visual layer ([`liquidglass.onemorethink.dev/docs`](https://liquidglass.onemorethink.dev/docs) / `bilalgursen/liquid-glass` WebGL2 engine), **Supabase** backend support, and a local unsigned `arm64.dmg` installer.
 
-## Architecture Invariants (Route 2)
+## What Is Preserved vs Upgraded
 
-1. **Zero database credentials in `.dmg`**: Only `apps/control-plane` connects to `DATABASE_URL` / `DATABASE_MIGRATION_URL` and Supabase Storage S3 credentials. `apps/desktop` holds only the Control Plane URL and user Auth JWT (encrypted via Electron `safeStorage` when available).
-2. **Hot vs Cold Data Separation**: Streaming terminal/event chunks stay in local memory/disk (`~/.opc/logs/runs/<runId>.ndjson`) and stream over local IPC / WebSocket; completed run logs archive to Supabase Storage (`opc-artifacts`).
-3. **Strict V1 Harness Scope**: Only `codex` and `antigravity` (`agy`), both operating cleanly under `per_turn` execution policy.
-4. **Liquid Glass Rules**: Verbatim WebGL2 components from `bilalgursen/liquid-glass` are used exclusively on interactive controls (`GlassTabs`, `GlassButton`, `GlassActionButton`, `GlassSearch`, `GlassSelect`, `GlassDialog`, `GlassSlideToConfirm`, `Switch`, `GlassToaster`). Layout panels and high-frequency streaming consoles stay plain DOM.
+1. **100% Real Paperclip Functionality (`ui/`)**:
+   - Upstream Paperclip pages (`121` files in `ui/src/pages/`), routes (`ui/src/App.tsx`), sidebar, inbox, agent org chart, issues, routines, skills, approvals, secrets, and properties panels remain intact.
+2. **Liquid Glass Style Layer (`ui/src/components/liquid-glass/` + `ui/src/styles/liquid-glass-theme.css`)**:
+   - WebGL2 refractive optics (`<GlassLayer>`, `<GlassLens>`, `useGlassCanvas`) layered into `ui/src/components/ui/button.tsx`, `ui/src/components/ui/tabs.tsx`, `ui/src/components/ui/toggle-switch.tsx`, and `ui/src/components/ToastViewport.tsx` without altering Paperclip's component APIs or behavior.
+   - Light and dark themes stay synchronized via `document.documentElement.classList` (`.dark`), `data-theme`, and `<meta name="color-scheme" content="light dark" />`.
+   - Terminals (`.xterm`), code editors (`.cm-editor`), `<pre>`, and `<code>` stay crisp with backdrop-filter disabled.
+3. **Route 2 Cloud Server + Supabase & Local Mode (`apps/desktop/`)**:
+   - Embedded `127.0.0.1` HTTP + WebSocket UI proxy server (`electron/main/proxy-server.ts`) forwards `/api/*` requests and rewrites cookie domains cleanly so both local and remote Route 2 HTTPS servers work without CORS/origin issues.
+   - Configurable server switcher (`electron/connect.html`) persisted at `~/.paperclip-desktop/config.json`:
+     - **Route 2 Remote Mode**: Connect directly to your cloud-hosted Paperclip Server backed by Supabase Postgres & Storage.
+     - **Local Mode**: Probes `http://127.0.0.1:3100/api/health` or spawns local `<node24+> <paperclipai> run --yes` with optional Supabase env overrides from `~/.paperclip-desktop/supabase.env`.
+   - Captures your real macOS login shell `PATH` (`$SHELL -lic 'env -0'`) to discover `node >= 24.11`, `paperclipai`, `agy` (Antigravity), and `codex` (Codex) from GUI-launched `.app` bundles.
 
-## Workspace Layout
+## Supabase Configuration (Route 2 / Local Override)
 
-```text
-├── supabase/
-│   ├── migrations/0001_opc_initial_schema.sql   # Multi-tenant PostgreSQL DDL + RLS
-│   ├── seed.sql                                 # Starter workspace & agents
-│   └── .env.example                             # Cloud Control Plane env template
-├── packages/
-│   ├── shared/                                  # Domain types & Node<->Cloud WSS protocol
-│   └── local-node/                              # Mac local node: shell PATH, env probe, worktrees, codex/agy
-├── apps/
-│   ├── control-plane/                           # Cloud API + /ws/node + /ws/live + Supabase Postgres/S3/Auth
-│   └── desktop/                                 # Electron shell + Liquid Glass React UI + arm64.dmg builder
-└── vitest.config.ts
-```
+See [supabase/README.md](supabase/README.md) and [supabase/.env.example](supabase/.env.example) for wiring Paperclip's `DATABASE_URL` and Supabase S3 Storage env variables to either your remote Route 2 Paperclip Server or `~/.paperclip-desktop/supabase.env`.
 
-## Quick Start (Zero-Config Local Dev Mode)
-
-When Supabase environment variables are not configured, `apps/desktop` automatically launches an embedded local-dev Control Plane (`OPC_LOCAL_DEV=true`, in-memory pre-seeded store on `127.0.0.1:3100`) and connects the local Mac node to it immediately:
+## Development & Packaging Commands
 
 ```sh
 pnpm install
-pnpm dev
-```
-
-## Connecting Real Supabase (Cloud Control Plane)
-
-1. Apply database schema to your Supabase project using the Direct Postgres URL (port `5432`):
-   ```sh
-   cp supabase/.env.example apps/control-plane/.env
-   # Fill DATABASE_MIGRATION_URL, DATABASE_URL, SUPABASE_URL, SUPABASE_JWKS_URL, and S3 Storage keys
-   pnpm --filter @opc/control-plane db:migrate
-   ```
-2. Create a private Supabase Storage bucket named `opc-artifacts` and configure its S3 access keys in `apps/control-plane/.env`.
-3. Start the Control Plane:
-   ```sh
-   pnpm dev:control-plane
-   ```
-4. In **OPC Studio → Settings & Cloud Connect**, switch from **Local Dev Mode** to **Cloud Control Plane + Supabase Auth**, enter your Control Plane URL & Supabase Project URL, and sign in via system browser (`opc://auth/callback`).
-
-## Local Codex & Antigravity Detection
-
-On startup, `@opc/local-node` captures your real login shell environment (`$SHELL -lic 'env -0'`) so GUI-launched `.app` instances discover Homebrew, `~/.local/bin`, `~/.npm-global/bin`, nvm/fnm/volta, etc.:
-- **Antigravity (`agy`)**: Probes custom path, `PATH`, `~/.local/bin/agy`, `~/.antigravity/antigravity/bin/agy`, `~/.gemini/antigravity-cli/bin/agy`, and `~/.opc/bin/agy` with `AGY_CLI_DISABLE_AUTO_UPDATE=1`.
-- **Codex (`codex`)**: Probes custom path, `PATH`, `~/.npm-global/bin/codex`, `/opt/homebrew/bin/codex`, `/usr/local/bin/codex`, `/Applications/Codex.app/Contents/Resources/codex`, and `~/.opc/bin/codex`, plus `~/.codex/auth.json` status.
-
-## Building Local macOS `arm64.dmg` (Unsigned)
-
-```sh
 pnpm typecheck
 pnpm test
+pnpm build
 pnpm dist:mac:local
 ```
 
-Output DMG is generated under `apps/desktop/release/`.
+Local unsigned DMG output:
+
+```text
+apps/desktop/release/Paperclip Desktop-0.1.0-arm64.dmg
+```

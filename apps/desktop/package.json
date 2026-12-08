@@ -1,45 +1,32 @@
 {
   "name": "@opc/desktop",
   "version": "0.1.0",
-  "description": "OPC Studio — macOS Desktop App for Codex & Antigravity",
-  "author": "OPC Studio",
+  "description": "Paperclip Desktop — macOS Desktop App with Liquid Glass UI",
+  "author": "Paperclip Desktop",
   "private": true,
   "type": "module",
   "main": "dist-electron/main/index.cjs",
   "scripts": {
     "dev": "tsx scripts/dev.ts",
-    "build": "pnpm typecheck && pnpm build:renderer && pnpm build:electron",
-    "build:renderer": "vite build",
+    "stage:ui": "tsx scripts/stage-ui.ts",
     "build:electron": "tsx scripts/build-electron.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "build": "pnpm typecheck && pnpm stage:ui && pnpm build:electron",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit",
     "dist:mac:unsigned": "electron-builder --config electron-builder.json --mac dmg --arm64 -c.mac.identity=null"
   },
   "dependencies": {
-    "@hugeicons/core-free-icons": "^4.4.0",
-    "@hugeicons/react": "^1.1.10",
-    "@opc/control-plane": "workspace:*",
-    "@opc/local-node": "workspace:*",
-    "@opc/shared": "workspace:*",
-    "@ui-sdk/core": "0.1.0-beta.13",
-    "@ui-sdk/react": "0.1.0-beta.13",
     "electron-log": "^5.2.4",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "tree-kill": "^1.2.2",
-    "ws": "^8.18.0"
+    "tree-kill": "^1.2.2"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22.15.0",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.5",
-    "@vitejs/plugin-react": "^6.0.5",
+    "@types/ws": "^8.18.1",
     "electron": "^35.1.5",
     "electron-builder": "^26.0.12",
     "esbuild": "^0.28.2",
-    "tailwindcss": "^4.3.3",
     "tsx": "^4.19.2",
     "typescript": "^5.8.3",
-    "vite": "^8.2.1"
+    "vitest": "^3.2.4",
+    "ws": "^8.18.0"
   }
 }

@@ -1,19 +1,20 @@
 {
-  "appId": "dev.opc.studio",
-  "productName": "OPC Studio",
+  "appId": "dev.opc.paperclip",
+  "productName": "Paperclip Desktop",
   "directories": {
     "output": "release"
   },
   "files": [
-    "dist/**/*",
-    "dist-electron/**/*.cjs",
+    "ui-dist/**/*",
+    "dist-electron/**/*",
+    "!dist-electron/**/*.map",
     "package.json",
     "!node_modules/**/*"
   ],
   "protocols": [
     {
-      "name": "OPC Studio",
-      "schemes": ["opc"]
+      "name": "Paperclip Desktop",
+      "schemes": ["paperclip"]
     }
   ],
   "mac": {
@@ -27,7 +28,7 @@
     ]
   },
   "dmg": {
-    "title": "OPC Studio",
+    "title": "Paperclip Desktop",
     "contents": [
       { "x": 140, "y": 210 },
       { "x": 410, "y": 210, "type": "link", "path": "/Applications" }

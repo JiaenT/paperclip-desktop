@@ -1,46 +1,43 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { LocalNodeStatusSnapshot } from '@opc/local-node';
-import type { NodeCapabilities, RunStreamChunk } from '@opc/shared';
-import type { DesktopPublicConfig, ThemeMode } from '../main/config.js';
-import type { SaveSettingsPayload } from '../main/ipc.js';
 
-export interface BootstrapSnapshot {
-  config: DesktopPublicConfig;
-  authToken: string | null;
-  nodeStatus: LocalNodeStatusSnapshot;
+export interface DesktopStateSnapshot {
+  config: {
+    mode: 'local' | 'remote';
+    serverUrl: string;
+    autoStartLocalServer: boolean;
+    supabaseEnvPath: string;
+  };
+  backendStatus: {
+    state: 'starting' | 'connected' | 'missing-runtime' | 'unreachable' | 'error';
+    mode: 'local' | 'remote';
+    serverUrl: string;
+    managedByDesktop: boolean;
+    message: string;
+    logsTail: string[];
+  };
+  diagnostics: {
+    node24: { path: string; version: string } | null;
+    paperclipCli: string | null;
+    agyPath: string | null;
+    codexPath: string | null;
+  };
 }
 
-contextBridge.exposeInMainWorld('opc', {
-  getBootstrap: (): Promise<BootstrapSnapshot> => ipcRenderer.invoke('opc:get-bootstrap'),
-  detectEnvironment: (): Promise<NodeCapabilities> => ipcRenderer.invoke('opc:detect-env'),
-  pickDirectory: (): Promise<string | null> => ipcRenderer.invoke('opc:pick-directory'),
-  saveSettings: (payload: SaveSettingsPayload): Promise<BootstrapSnapshot> =>
-    ipcRenderer.invoke('opc:save-settings', payload),
-  setTheme: (theme: ThemeMode): Promise<ThemeMode> => ipcRenderer.invoke('opc:set-theme', theme),
-  openExternal: (url: string): Promise<boolean> => ipcRenderer.invoke('opc:open-external', url),
-  startOAuth: (provider: 'github' | 'google'): Promise<string> =>
-    ipcRenderer.invoke('opc:start-oauth', provider),
-  reconnectNode: (): Promise<LocalNodeStatusSnapshot> => ipcRenderer.invoke('opc:node-reconnect'),
-  getRunLog: (runId: string): Promise<RunStreamChunk[]> =>
-    ipcRenderer.invoke('opc:get-run-log', runId),
+// Mark Electron host pages so subtle macOS hiddenInset window drag spacing activates cleanly.
+window.addEventListener('DOMContentLoaded', () => {
+  document.documentElement.classList.add('is-electron');
+});
 
-  onNodeStatus: (listener: (status: LocalNodeStatusSnapshot) => void) => {
-    const wrapped = (_event: Electron.IpcRendererEvent, status: LocalNodeStatusSnapshot) =>
-      listener(status);
-    ipcRenderer.on('opc:node-status', wrapped);
-    return () => ipcRenderer.removeListener('opc:node-status', wrapped);
-  },
-
-  onRunChunk: (listener: (chunk: RunStreamChunk) => void) => {
-    const wrapped = (_event: Electron.IpcRendererEvent, chunk: RunStreamChunk) => listener(chunk);
-    ipcRenderer.on('opc:run-chunk', wrapped);
-    return () => ipcRenderer.removeListener('opc:run-chunk', wrapped);
-  },
-
-  onAuthCallback: (listener: (payload: { token: string }) => void) => {
-    const wrapped = (_event: Electron.IpcRendererEvent, payload: { token: string }) =>
-      listener(payload);
-    ipcRenderer.on('opc:auth-callback', wrapped);
-    return () => ipcRenderer.removeListener('opc:auth-callback', wrapped);
+contextBridge.exposeInMainWorld('paperclipDesktop', {
+  getState: (): Promise<DesktopStateSnapshot> => ipcRenderer.invoke('desktop:get-state'),
+  saveServerConfig: (payload: { mode: 'local' | 'remote'; serverUrl: string }): Promise<DesktopStateSnapshot> =>
+    ipcRenderer.invoke('desktop:save-config', payload),
+  retryConnect: (): Promise<DesktopStateSnapshot> => ipcRenderer.invoke('desktop:retry-connect'),
+  openApp: (): Promise<void> => ipcRenderer.invoke('desktop:open-app'),
+  openConfigDir: (): Promise<string> => ipcRenderer.invoke('desktop:open-config-dir'),
+  onStatus: (listener: (state: DesktopStateSnapshot) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, state: DesktopStateSnapshot) => listener(state);
+    ipcRenderer.on('desktop:status', wrapped);
+    return () => ipcRenderer.removeListener('desktop:status', wrapped);
   },
 });

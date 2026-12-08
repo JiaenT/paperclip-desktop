@@ -1,19 +1,19 @@
 {
-  "name": "opc-studio",
+  "name": "paperclip-desktop-monorepo",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "OPC Studio — Route 2 Supabase Cloud Control Plane + Mac Local Execution Node for Codex & Antigravity + Liquid Glass Desktop",
+  "description": "Paperclip AI macOS Desktop App with Liquid Glass UI and Supabase Route 2 support",
   "packageManager": "pnpm@10.28.1",
   "engines": {
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @opc/shared build && pnpm --filter @opc/local-node build && pnpm --filter @opc/control-plane build && pnpm --filter @opc/desktop dev",
-    "dev:control-plane": "pnpm --filter @opc/shared build && pnpm --filter @opc/control-plane dev",
-    "dev:desktop": "pnpm --filter @opc/shared build && pnpm --filter @opc/local-node build && pnpm --filter @opc/desktop dev",
-    "build": "pnpm --filter @opc/shared build && pnpm --filter @opc/local-node build && pnpm --filter @opc/control-plane build && pnpm --filter @opc/desktop build",
-    "typecheck": "pnpm -r typecheck",
+    "dev": "pnpm --filter @opc/desktop dev",
+    "build:ui": "pnpm --filter @paperclipai/ui build",
+    "build:desktop": "pnpm --filter @opc/desktop build",
+    "build": "pnpm build:ui && pnpm build:desktop",
+    "typecheck": "pnpm --filter @paperclipai/ui typecheck && pnpm --filter @opc/desktop typecheck",
     "test": "vitest run",
     "dist:mac:local": "pnpm build && pnpm --filter @opc/desktop dist:mac:unsigned"
   },

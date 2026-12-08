@@ -1,6 +1,8 @@
 node_modules/
 dist/
+dist-preview/
 dist-electron/
+ui-dist/
 release/
 .env
 .env.local

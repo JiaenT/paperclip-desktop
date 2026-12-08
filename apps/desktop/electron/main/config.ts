@@ -1,151 +1,94 @@
-import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { safeStorage } from 'electron';
 
-export type DesktopMode = 'local-dev' | 'cloud';
-export type ThemeMode = 'system' | 'light' | 'dark';
+export type ServerMode = 'local' | 'remote';
 
-export interface DesktopStoredConfig {
-  nodeId: string;
-  mode: DesktopMode;
-  controlPlaneUrl: string;
-  supabaseUrl: string;
-  supabaseAnonKey: string;
-  theme: ThemeMode;
-  customPaths: {
-    codex?: string;
-    antigravity?: string;
-    git?: string;
-  };
-  encryptedToken?: string;
-  fallbackDevToken?: string;
+export interface DesktopConfig {
+  mode: ServerMode;
+  serverUrl: string;
+  autoStartLocalServer: boolean;
+  supabaseEnvPath: string;
 }
 
-export interface DesktopPublicConfig {
-  nodeId: string;
-  mode: DesktopMode;
-  controlPlaneUrl: string;
-  supabaseUrl: string;
-  supabaseAnonKey: string;
-  theme: ThemeMode;
-  customPaths: {
-    codex?: string;
-    antigravity?: string;
-    git?: string;
-  };
-  hasAuthToken: boolean;
-}
+export const DEFAULT_LOCAL_SERVER_URL = 'http://127.0.0.1:3100';
 
-export const DEFAULT_LOCAL_CONTROL_PLANE_URL = 'http://127.0.0.1:3100';
-export const LOCAL_DEV_CLIENT_TOKEN = 'opc-local-dev-token';
+export function resolveDesktopHomeDir(): string {
+  return path.join(os.homedir(), '.paperclip-desktop');
+}
 
 export function resolveDesktopConfigPath(): string {
-  return path.join(os.homedir(), '.opc', 'desktop-config.json');
+  return path.join(resolveDesktopHomeDir(), 'config.json');
 }
 
-function defaultStoredConfig(): DesktopStoredConfig {
+export function defaultDesktopConfig(): DesktopConfig {
   return {
-    nodeId: randomUUID(),
-    mode: 'local-dev',
-    controlPlaneUrl: DEFAULT_LOCAL_CONTROL_PLANE_URL,
-    supabaseUrl: '',
-    supabaseAnonKey: '',
-    theme: 'system',
-    customPaths: {},
+    mode: 'local',
+    serverUrl: DEFAULT_LOCAL_SERVER_URL,
+    autoStartLocalServer: true,
+    supabaseEnvPath: path.join(resolveDesktopHomeDir(), 'supabase.env'),
   };
 }
 
-export function loadDesktopConfig(): DesktopStoredConfig {
+export function loadDesktopConfig(): DesktopConfig {
   const filePath = resolveDesktopConfigPath();
+  const defaults = defaultDesktopConfig();
   if (!existsSync(filePath)) {
-    const initial = defaultStoredConfig();
-    saveDesktopConfig(initial);
-    return initial;
+    saveDesktopConfig(defaults);
+    return defaults;
   }
   try {
-    const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<DesktopStoredConfig>;
-    const defaults = defaultStoredConfig();
+    const raw = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<DesktopConfig>;
     return {
-      ...defaults,
-      ...parsed,
-      nodeId: parsed.nodeId || defaults.nodeId,
-      customPaths: {
-        ...defaults.customPaths,
-        ...(parsed.customPaths ?? {}),
-      },
+      mode: raw.mode === 'remote' ? 'remote' : 'local',
+      serverUrl: (raw.serverUrl || defaults.serverUrl).trim().replace(/\/+$/, ''),
+      autoStartLocalServer: raw.autoStartLocalServer !== false,
+      supabaseEnvPath: raw.supabaseEnvPath || defaults.supabaseEnvPath,
     };
   } catch {
-    const fallback = defaultStoredConfig();
-    saveDesktopConfig(fallback);
-    return fallback;
+    saveDesktopConfig(defaults);
+    return defaults;
   }
 }
 
-export function saveDesktopConfig(config: DesktopStoredConfig): void {
+export function saveDesktopConfig(config: DesktopConfig): void {
   const filePath = resolveDesktopConfigPath();
   mkdirSync(path.dirname(filePath), { recursive: true });
-  writeFileSync(filePath, JSON.stringify(config, null, 2) + '\n', 'utf8');
+  writeFileSync(
+    filePath,
+    JSON.stringify(
+      {
+        ...config,
+        serverUrl: config.serverUrl.trim().replace(/\/+$/, ''),
+      },
+      null,
+      2,
+    ) + '\n',
+    'utf8',
+  );
 }
 
-export function readDesktopAuthToken(config: DesktopStoredConfig): string | null {
-  if (config.encryptedToken) {
-    try {
-      if (safeStorage.isEncryptionAvailable()) {
-        const buffer = Buffer.from(config.encryptedToken, 'base64');
-        return safeStorage.decryptString(buffer);
-      }
-    } catch {
-      return null;
+/**
+ * Parses a KEY=VALUE .env file without mutating process.env globally.
+ */
+export function parseEnvFile(filePath: string): Record<string, string> {
+  if (!existsSync(filePath)) return {};
+  const result: Record<string, string> = {};
+  const content = readFileSync(filePath, 'utf8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    let value = line.slice(eq + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
     }
+    result[key] = value;
   }
-  if (config.mode === 'local-dev') {
-    return config.fallbackDevToken || LOCAL_DEV_CLIENT_TOKEN;
-  }
-  return config.fallbackDevToken || null;
-}
-
-export function writeDesktopAuthToken(
-  config: DesktopStoredConfig,
-  token: string | null,
-): DesktopStoredConfig {
-  const next = { ...config };
-  if (!token) {
-    delete next.encryptedToken;
-    delete next.fallbackDevToken;
-    saveDesktopConfig(next);
-    return next;
-  }
-  if (safeStorage.isEncryptionAvailable()) {
-    next.encryptedToken = safeStorage.encryptString(token).toString('base64');
-    delete next.fallbackDevToken;
-  } else {
-    next.fallbackDevToken = token;
-  }
-  saveDesktopConfig(next);
-  return next;
-}
-
-export function toPublicConfig(config: DesktopStoredConfig): DesktopPublicConfig {
-  const token = readDesktopAuthToken(config);
-  return {
-    nodeId: config.nodeId,
-    mode: config.mode,
-    controlPlaneUrl: config.controlPlaneUrl,
-    supabaseUrl: config.supabaseUrl,
-    supabaseAnonKey: config.supabaseAnonKey,
-    theme: config.theme,
-    customPaths: config.customPaths,
-    hasAuthToken: Boolean(token),
-  };
-}
-
-export function toControlPlaneWsUrl(httpUrl: string, wsPath: '/ws/node' | '/ws/live'): string {
-  const parsed = new URL(httpUrl);
-  parsed.protocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
-  parsed.pathname = wsPath;
-  parsed.search = '';
-  parsed.hash = '';
-  return parsed.toString();
+  return result;
 }

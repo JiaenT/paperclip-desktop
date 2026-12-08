@@ -5,16 +5,9 @@ import { defineConfig } from 'vitest/config';
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@opc/shared': path.resolve(rootDir, 'packages/shared/src/index.ts'),
-      '@opc/local-node': path.resolve(rootDir, 'packages/local-node/src/index.ts'),
-      '@opc/control-plane': path.resolve(rootDir, 'apps/control-plane/src/index.ts'),
-    },
-  },
   test: {
     environment: 'node',
-    include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'],
+    include: [path.join(rootDir, 'apps/desktop/electron/**/*.test.ts')],
     testTimeout: 20_000,
   },
 });
